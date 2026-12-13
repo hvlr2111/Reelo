@@ -56,7 +56,9 @@ function getErrorMessageFromBody(body: unknown): string {
 
 async function postAuthRequest(
   path: string,
-  values?: LoginFormValues | RegisterFormValues,
+  values?:
+    | LoginFormValues
+    | Pick<RegisterFormValues, "username" | "email" | "password">,
 ): Promise<Response> {
   return fetch(`${authUrl}/${path}`, {
     method: "POST",
@@ -69,7 +71,10 @@ async function postAuthRequest(
 export async function registerUser(
   values: RegisterFormValues,
 ): Promise<AuthUser> {
-  return readUserResponse(await postAuthRequest("register", values));
+  const { username, email, password } = values;
+  return readUserResponse(
+    await postAuthRequest("register", { username, email, password }),
+  );
 }
 
 export async function loginUser(values: LoginFormValues): Promise<AuthUser> {

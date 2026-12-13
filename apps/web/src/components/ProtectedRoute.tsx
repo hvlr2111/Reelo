@@ -1,16 +1,13 @@
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../context/useAuth";
+import { SessionLoading } from "@/components/SessionLoading";
 
 export function ProtectedRoute() {
   const { user, isLoading } = useAuth();
   const location = useLocation();
 
   if (isLoading) {
-    return (
-      <main className="flex min-h-screen items-center justify-center bg-gray-950 text-gray-300">
-        Loading your account…
-      </main>
-    );
+    return <SessionLoading />;
   }
 
   if (!user) {

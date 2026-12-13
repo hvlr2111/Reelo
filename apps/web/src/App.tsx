@@ -1,83 +1,70 @@
-import { useState } from "react";
-import { Navigate, Route, Routes } from "react-router-dom";
-import { GuestRoute } from "./components/GuestRoute";
-import { ProtectedRoute } from "./components/ProtectedRoute";
-import { useAuth } from "./context/useAuth";
-import { LoginPage } from "./pages/LoginPage";
-import { RegisterPage } from "./pages/RegisterPage";
+import { Route, Routes } from "react-router-dom";
+import { AppLayout } from "@/components/AppLayout";
+import { GuestRoute } from "@/components/GuestRoute";
+import { ProtectedRoute } from "@/components/ProtectedRoute";
+import { SessionLoading } from "@/components/SessionLoading";
+import { Button } from "@/components/ui/button";
+import { Toaster } from "@/components/ui/sonner";
+import { useAuth } from "@/context/useAuth";
+import { useTheme } from "@/context/useTheme";
+import {
+  CreatePage,
+  HomePage,
+  NotFoundPage,
+  NotificationsPage,
+  ProfilePage,
+  SearchPage,
+  SettingsPage,
+} from "@/pages/AppPages";
+import { DesignPage } from "@/pages/DesignPage";
+import { LoginPage } from "@/pages/LoginPage";
+import { RegisterPage } from "@/pages/RegisterPage";
 
 function App() {
-  const { user, initializationError, refresh, logout } = useAuth();
-  const [logoutError, setLogoutError] = useState<string | null>(null);
+  const { isLoading, initializationError, refresh } = useAuth();
+  const { resolvedTheme } = useTheme();
 
-  const handleLogout = async () => {
-    setLogoutError(null);
-
-    try {
-      await logout();
-    } catch (error) {
-      setLogoutError(
-        error instanceof Error ? error.message : "Unable to log out.",
-      );
-    }
-  };
+  if (isLoading) {
+    return <SessionLoading />;
+  }
 
   return (
     <>
       {initializationError && (
         <div
-          className="fixed inset-x-0 top-0 z-10 flex items-center justify-center gap-3 bg-rose-950 px-4 py-3 text-sm text-rose-100"
+          className="fixed inset-x-0 top-0 z-50 flex items-center justify-center gap-3 bg-destructive px-4 py-3 text-sm text-destructive-foreground"
           role="alert"
         >
           <span>{initializationError}</span>
-          <button
-            className="font-semibold underline"
+          <Button
+            className="h-auto rounded-md px-1 py-0 text-destructive-foreground underline"
             onClick={() => void refresh()}
-            type="button"
+            size="sm"
+            variant="ghost"
           >
             Retry
-          </button>
+          </Button>
         </div>
       )}
       <Routes>
+        <Route path="/design" element={<DesignPage />} />
         <Route element={<GuestRoute />}>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
         </Route>
         <Route element={<ProtectedRoute />}>
-          <Route
-            path="/"
-            element={
-              <main className="flex min-h-screen items-center justify-center bg-gray-950 px-6 text-white">
-                <section className="text-center">
-                  <p className="text-sm font-semibold uppercase tracking-[0.3em] text-fuchsia-400">
-                    Reelo
-                  </p>
-                  <h1 className="mt-4 text-4xl font-bold tracking-tight sm:text-6xl">
-                    Welcome, {user?.username}.
-                  </h1>
-                  <p className="mx-auto mt-5 max-w-xl text-lg text-gray-400">
-                    You’re signed in and ready to share.
-                  </p>
-                  {logoutError && (
-                    <p className="mt-4 text-sm text-rose-400" role="alert">
-                      {logoutError}
-                    </p>
-                  )}
-                  <button
-                    className="mt-8 rounded-lg border border-gray-700 px-5 py-3 font-semibold text-white transition hover:border-fuchsia-400 hover:text-fuchsia-300"
-                    onClick={() => void handleLogout()}
-                    type="button"
-                  >
-                    Log out
-                  </button>
-                </section>
-              </main>
-            }
-          />
+          <Route element={<AppLayout />}>
+            <Route index element={<HomePage />} />
+            <Route path="search" element={<SearchPage />} />
+            <Route path="create" element={<CreatePage />} />
+            <Route path="notifications" element={<NotificationsPage />} />
+            <Route path="profile" element={<ProfilePage />} />
+            <Route path="settings" element={<SettingsPage />} />
+          </Route>
         </Route>
-        <Route path="*" element={<Navigate to="/" replace />} />
+        <Route path="*" element={<NotFoundPage />} />
       </Routes>
+      <Toaster theme={resolvedTheme} />
     </>
   );
 }
