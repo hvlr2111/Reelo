@@ -1,21 +1,12 @@
-import {
-  Bell,
-  Camera,
-  Heart,
-  House,
-  ImagePlus,
-  Search,
-  Settings,
-} from "lucide-react";
+import { Bell, Camera, House, ImagePlus, Search, Settings } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { EmptyState } from "@/components/EmptyState";
-import { GradientAvatar } from "@/components/GradientAvatar";
+import { SuggestedUsers } from "@/components/SuggestedUsers";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { useAuth } from "@/context/useAuth";
 
 interface PageIntroProps {
   title: string;
@@ -65,13 +56,16 @@ function EmptyPage({
 
 export function HomePage() {
   return (
-    <EmptyPage
-      description="Moments from the people you follow, all in one place."
-      emptyDescription="Follow a few creators and the best moments will find their way here."
-      emptyTitle="Your feed is ready for its first moment"
-      icon={Camera}
-      title="Home"
-    />
+    <>
+      <EmptyPage
+        description="Moments from the people you follow, all in one place."
+        emptyDescription="Follow a few creators and the best moments will find their way here."
+        emptyTitle="Your feed is ready for its first moment"
+        icon={Camera}
+        title="Home"
+      />
+      <SuggestedUsers />
+    </>
   );
 }
 
@@ -114,39 +108,6 @@ export function NotificationsPage() {
       icon={Bell}
       title="Notifications"
     />
-  );
-}
-
-export function ProfilePage() {
-  const { user } = useAuth();
-  const username = user?.username ?? "creator";
-
-  return (
-    <>
-      <PageIntro
-        description="Your profile is where your favorite moments live."
-        title="Profile"
-      />
-      <Card className="mb-5 flex items-center gap-4 p-5">
-        <GradientAvatar
-          hasNewPost
-          name={username}
-          size="lg"
-          src={user?.avatarUrl}
-        />
-        <div className="min-w-0">
-          <h2 className="truncate text-xl">{username}</h2>
-          <p className="truncate text-sm text-muted-foreground">@{username}</p>
-        </div>
-      </Card>
-      <Card>
-        <EmptyState
-          description="Share a photo or video to start building your gallery."
-          icon={Heart}
-          title="Your gallery is waiting"
-        />
-      </Card>
-    </>
   );
 }
 

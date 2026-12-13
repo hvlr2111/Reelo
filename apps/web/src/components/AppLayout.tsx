@@ -41,40 +41,49 @@ const navigation = [
 ] as const;
 
 function NavigationLinks({ mobile = false }: { mobile?: boolean }) {
+  const { user } = useAuth();
+
   return (
     <>
-      {navigation.map(({ to, label, icon: Icon, ...item }) => (
-        <NavLink
-          aria-label={mobile ? label : undefined}
-          className={({ isActive }) =>
-            mobile
-              ? cn(
-                  "relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl text-muted-foreground transition-colors",
-                  label === "Create"
-                    ? "mx-1 size-12 flex-none rounded-full bg-brand-gradient button-brand-gradient text-white shadow-md"
-                    : isActive
-                      ? "text-primary"
-                      : "hover:bg-muted hover:text-foreground",
-                )
-              : cn(
-                  "flex items-center gap-3 rounded-xl px-3 py-3 text-sm transition-colors duration-200",
-                  isActive
-                    ? "bg-accent font-semibold text-accent-foreground"
-                    : "text-muted-foreground hover:bg-muted hover:text-foreground",
-                )
-          }
-          end={"end" in item ? item.end : false}
-          key={to}
-          to={to}
-        >
-          <Icon aria-hidden="true" className={mobile ? "size-5" : "size-5"} />
-          {mobile ? (
-            <span className="sr-only">{label}</span>
-          ) : (
-            <span>{label}</span>
-          )}
-        </NavLink>
-      ))}
+      {navigation.map(({ to, label, icon: Icon, ...item }) => {
+        const destination =
+          label === "Profile" && user
+            ? `/u/${encodeURIComponent(user.username)}`
+            : to;
+
+        return (
+          <NavLink
+            aria-label={mobile ? label : undefined}
+            className={({ isActive }) =>
+              mobile
+                ? cn(
+                    "relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl text-muted-foreground transition-colors",
+                    label === "Create"
+                      ? "mx-1 size-12 flex-none rounded-full bg-brand-gradient button-brand-gradient text-white shadow-md"
+                      : isActive
+                        ? "text-primary"
+                        : "hover:bg-muted hover:text-foreground",
+                  )
+                : cn(
+                    "flex items-center gap-3 rounded-xl px-3 py-3 text-sm transition-colors duration-200",
+                    isActive
+                      ? "bg-accent font-semibold text-accent-foreground"
+                      : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                  )
+            }
+            end={"end" in item ? item.end : false}
+            key={to}
+            to={destination}
+          >
+            <Icon aria-hidden="true" className={mobile ? "size-5" : "size-5"} />
+            {mobile ? (
+              <span className="sr-only">{label}</span>
+            ) : (
+              <span>{label}</span>
+            )}
+          </NavLink>
+        );
+      })}
     </>
   );
 }
@@ -127,7 +136,9 @@ function UserMenu() {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">
         <DropdownMenuItem asChild>
-          <Link to="/profile">
+          <Link
+            to={user ? `/u/${encodeURIComponent(user.username)}` : "/profile"}
+          >
             <UserRound aria-hidden="true" className="size-4" />
             Profile
           </Link>

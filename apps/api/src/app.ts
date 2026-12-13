@@ -6,6 +6,7 @@ import { rateLimit } from "express-rate-limit";
 import { env } from "./config/env";
 import { errorHandler } from "./middleware/errorHandler";
 import { authRouter } from "./routes/auth";
+import { usersRouter } from "./routes/users";
 
 export const app = express();
 
@@ -29,4 +30,5 @@ app.get("/health", (_request, response) => {
   response.json({ status: "ok" });
 });
 app.use("/auth", authRateLimit, authRouter);
+app.use("/users", usersRouter);
 app.use(errorHandler);

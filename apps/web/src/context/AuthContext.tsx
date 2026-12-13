@@ -77,6 +77,15 @@ export function AuthProvider({ children }: PropsWithChildren) {
     setUser(null);
   }, []);
 
+  const updateUser = useCallback(
+    (updates: Partial<Pick<AuthUser, "username" | "bio" | "avatarUrl">>) => {
+      setUser((currentUser) =>
+        currentUser ? { ...currentUser, ...updates } : currentUser,
+      );
+    },
+    [],
+  );
+
   const value = useMemo(
     () => ({
       user,
@@ -86,8 +95,18 @@ export function AuthProvider({ children }: PropsWithChildren) {
       login,
       register,
       logout,
+      updateUser,
     }),
-    [user, isLoading, initializationError, refresh, login, register, logout],
+    [
+      user,
+      isLoading,
+      initializationError,
+      refresh,
+      login,
+      register,
+      logout,
+      updateUser,
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

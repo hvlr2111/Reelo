@@ -10,6 +10,9 @@ export interface AuthContextValue {
   login: (values: LoginFormValues) => Promise<void>;
   register: (values: RegisterFormValues) => Promise<void>;
   logout: () => Promise<void>;
+  updateUser: (
+    updates: Partial<Pick<AuthUser, "username" | "bio" | "avatarUrl">>,
+  ) => void;
 }
 
 export const AuthContext = createContext<AuthContextValue | null>(null);

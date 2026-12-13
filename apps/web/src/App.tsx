@@ -1,4 +1,4 @@
-import { Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes } from "react-router-dom";
 import { AppLayout } from "@/components/AppLayout";
 import { GuestRoute } from "@/components/GuestRoute";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
@@ -12,13 +12,23 @@ import {
   HomePage,
   NotFoundPage,
   NotificationsPage,
-  ProfilePage,
   SearchPage,
   SettingsPage,
 } from "@/pages/AppPages";
+import { ProfilePage } from "@/pages/ProfilePage";
 import { DesignPage } from "@/pages/DesignPage";
 import { LoginPage } from "@/pages/LoginPage";
 import { RegisterPage } from "@/pages/RegisterPage";
+
+function MyProfileRedirect() {
+  const { user } = useAuth();
+  return (
+    <Navigate
+      replace
+      to={user ? `/u/${encodeURIComponent(user.username)}` : "/"}
+    />
+  );
+}
 
 function App() {
   const { isLoading, initializationError, refresh } = useAuth();
@@ -58,7 +68,8 @@ function App() {
             <Route path="search" element={<SearchPage />} />
             <Route path="create" element={<CreatePage />} />
             <Route path="notifications" element={<NotificationsPage />} />
-            <Route path="profile" element={<ProfilePage />} />
+            <Route path="profile" element={<MyProfileRedirect />} />
+            <Route path="u/:username" element={<ProfilePage />} />
             <Route path="settings" element={<SettingsPage />} />
           </Route>
         </Route>
