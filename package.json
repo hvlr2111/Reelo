@@ -1,0 +1,30 @@
+{
+  "name": "reelo",
+  "version": "1.0.0",
+  "private": true,
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  },
+  "workspaces": [
+    "apps/web",
+    "apps/api"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n web,api \"npm run dev --workspace @reelo/web\" \"npm run dev --workspace @reelo/api\"",
+    "build": "npm run build --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "lint": "eslint . --ext .ts,.tsx",
+    "format": "prettier --write \"apps/**/*.{ts,tsx,js,css,json,html}\" \"*.json\" \"*.mjs\"",
+    "format:check": "prettier --check \"apps/**/*.{ts,tsx,js,css,json,html}\" \"*.json\" \"*.mjs\""
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0",
+    "eslint": "^9.39.5",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.8",
+    "globals": "^16.5.0",
+    "prettier": "^3.4.2",
+    "typescript": "^5.7.2",
+    "typescript-eslint": "^8.75.0"
+  }
+}
