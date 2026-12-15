@@ -1,9 +1,9 @@
 import { memo, useState } from "react";
 import {
+  ArrowUpRight,
   Heart,
   MessageCircle,
   MoreHorizontal,
-  Play,
   Share2,
 } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -12,6 +12,7 @@ import { useAuth } from "@/context/useAuth";
 import { useDeletePost } from "@/hooks/useUsers";
 import type { FeedItem } from "@/lib/feedApi";
 import { cld } from "@/lib/cloudinary";
+import { VideoPlayer } from "@/components/VideoPlayer";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -103,15 +104,25 @@ function Caption({
 
 function PostMedia({ post }: { post: FeedItem }) {
   const [loaded, setLoaded] = useState(false);
+  if (post.mediaType === "VIDEO") {
+    return (
+      <VideoPlayer
+        duration={post.duration}
+        height={post.height}
+        postId={post.id}
+        poster={post.thumbnailUrl}
+        src={post.mediaUrl}
+        width={post.width}
+      />
+    );
+  }
+
   const mediaRatio =
     post.width && post.height && post.height > 0
       ? post.width / post.height
       : 4 / 5;
   const aspectRatio = Math.min(1.91, Math.max(4 / 5, mediaRatio));
-  const thumbnail =
-    post.mediaType === "VIDEO"
-      ? cld(post.thumbnailUrl, { width: 960 })
-      : cld(post.mediaUrl, { width: 960 });
+  const thumbnail = cld(post.mediaUrl, { width: 960 });
 
   return (
     <Link
@@ -134,16 +145,6 @@ function PostMedia({ post }: { post: FeedItem }) {
           src={thumbnail}
           width={post.width ?? 960}
         />
-      )}
-      {post.mediaType === "VIDEO" && (
-        <span
-          aria-hidden="true"
-          className="absolute inset-0 grid place-items-center bg-black/10"
-        >
-          <span className="grid size-14 place-items-center rounded-full bg-black/55 text-white backdrop-blur-sm">
-            <Play className="ml-0.5 size-6 fill-current" />
-          </span>
-        </span>
       )}
     </Link>
   );
@@ -213,6 +214,15 @@ export const PostCard = memo(function PostCard({ post }: { post: FeedItem }) {
                 {new Date(post.createdAt).toLocaleString()}
               </TooltipContent>
             </Tooltip>
+            {post.mediaType === "VIDEO" && (
+              <Link
+                aria-label="Open post"
+                className="ml-2 inline-flex size-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                to={`/p/${encodeURIComponent(post.id)}`}
+              >
+                <ArrowUpRight aria-hidden="true" className="size-4" />
+              </Link>
+            )}
           </div>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>

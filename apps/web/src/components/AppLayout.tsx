@@ -31,6 +31,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/context/useAuth";
 import { cn } from "@/lib/utils";
+import { VideoPlaybackProvider } from "@/components/VideoPlaybackProvider";
 
 const navigation = [
   { to: "/", label: "Home", icon: House, end: true },
@@ -227,7 +228,7 @@ function MobileBottomNavigation() {
   );
 }
 
-export function AppLayout() {
+function AppLayoutContent() {
   const { pathname } = useLocation();
   const prefersReducedMotion = useReducedMotion();
   const initial = prefersReducedMotion ? false : { opacity: 0, y: 8 };
@@ -255,5 +256,13 @@ export function AppLayout() {
       </div>
       <MobileBottomNavigation />
     </div>
+  );
+}
+
+export function AppLayout() {
+  return (
+    <VideoPlaybackProvider>
+      <AppLayoutContent />
+    </VideoPlaybackProvider>
   );
 }

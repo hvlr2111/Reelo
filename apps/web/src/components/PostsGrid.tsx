@@ -123,12 +123,19 @@ export function PostsGrid({ profile }: PostsGridProps) {
               width={600}
             />
             {post.mediaType === "VIDEO" && (
-              <span className="absolute inset-0 flex items-center justify-center bg-black/10 text-white opacity-0 transition-opacity group-hover:opacity-100">
-                <CirclePlay
-                  aria-hidden="true"
-                  className="size-9 drop-shadow-md"
-                />
-              </span>
+              <>
+                <span className="absolute inset-0 flex items-center justify-center bg-black/5 text-white transition-colors group-hover:bg-black/15">
+                  <CirclePlay
+                    aria-hidden="true"
+                    className="size-8 drop-shadow-md"
+                  />
+                </span>
+                {post.duration != null && (
+                  <span className="glass absolute bottom-1.5 right-1.5 rounded px-1.5 py-0.5 text-[10px] font-semibold text-foreground">
+                    {`${Math.floor(post.duration / 60)}:${String(Math.floor(post.duration % 60)).padStart(2, "0")}`}
+                  </span>
+                )}
+              </>
             )}
           </Link>
         ))}

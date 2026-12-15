@@ -34,6 +34,7 @@ const postSchema = z.object({
   mediaUrl: z.string().url(),
   thumbnailUrl: z.string().url().nullable(),
   mediaType: z.enum(["IMAGE", "VIDEO"]),
+  duration: z.number().nullable().optional(),
 });
 
 const postPageSchema = z.object({

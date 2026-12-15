@@ -370,6 +370,21 @@
   }
 }
 
+@keyframes video-control-flash {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.75);
+  }
+  25% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.12);
+  }
+}
+
 @keyframes fade-up {
   0% {
     opacity: 0;
@@ -385,6 +400,10 @@
 @layer utilities {
   .animate-heart-pop {
     animation: heart-pop 300ms ease-in-out;
+  }
+
+  .animate-video-control-flash {
+    animation: video-control-flash 550ms ease-out both;
   }
 
   .animate-fade-up {

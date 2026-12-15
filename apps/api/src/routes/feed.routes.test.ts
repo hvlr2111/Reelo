@@ -159,6 +159,34 @@ describe("feed routes", () => {
     );
   });
 
+  it("includes video playback metadata in feed items", async () => {
+    const video = {
+      ...post("video-post", authors.other),
+      mediaUrl: "https://res.cloudinary.com/test/video/upload/video-post.mp4",
+      thumbnailUrl:
+        "https://res.cloudinary.com/test/image/upload/video-post.jpg",
+      mediaType: "VIDEO",
+      width: 720,
+      height: 1280,
+      duration: 24,
+    };
+    mocks.post.findMany.mockResolvedValue([video]);
+
+    const response = await request(app)
+      .get("/explore")
+      .set("Cookie", sessionCookie());
+
+    expect(response.status).toBe(200);
+    expect(response.body.items[0]).toMatchObject({
+      id: "video-post",
+      mediaType: "VIDEO",
+      width: 720,
+      height: 1280,
+      duration: 24,
+      thumbnailUrl: video.thumbnailUrl,
+    });
+  });
+
   it("requires authentication for the following feed", async () => {
     const response = await request(app).get("/feed");
     expect(response.status).toBe(401);

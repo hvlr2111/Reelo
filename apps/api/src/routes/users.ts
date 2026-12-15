@@ -42,6 +42,7 @@ const postSelect = {
   mediaUrl: true,
   thumbnailUrl: true,
   mediaType: true,
+  duration: true,
 } satisfies Prisma.PostSelect;
 
 type UserListItem = {

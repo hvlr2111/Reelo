@@ -135,6 +135,38 @@ describe("media and post routes", () => {
     expect(mocks.transaction).not.toHaveBeenCalled();
   });
 
+  it("returns video dimensions, duration, and thumbnail on post detail", async () => {
+    const thumbnailUrl =
+      "https://res.cloudinary.com/test-cloud/image/upload/video-preview.jpg";
+    mocks.post.findUnique.mockResolvedValue({
+      id: "video-1",
+      mediaUrl:
+        "https://res.cloudinary.com/test-cloud/video/upload/video-1.mp4",
+      thumbnailUrl,
+      mediaType: "VIDEO",
+      caption: null,
+      createdAt: new Date("2026-01-01T00:00:00.000Z"),
+      width: 720,
+      height: 1280,
+      duration: 24,
+      authorId: "creator-1",
+      author: { id: "creator-1", username: "creator", avatarUrl: null },
+      _count: { likes: 0, comments: 0 },
+      hashtags: [],
+      likes: [],
+    });
+
+    const response = await request(app).get("/posts/video-1");
+
+    expect(response.status).toBe(200);
+    expect(response.body.post).toMatchObject({
+      width: 720,
+      height: 1280,
+      duration: 24,
+      thumbnailUrl,
+    });
+  });
+
   it("normalizes and caps hashtags while creating a post", async () => {
     const hashtagUpsert = vi.fn(
       async ({ where }: { where: { name: string } }) => ({

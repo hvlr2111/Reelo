@@ -151,4 +151,28 @@ describe("user profile and follow routes", () => {
     expect(response.body.items[0].isFollowing).toBe(false);
     expect(response.body.nextCursor).toBe("follower-2");
   });
+
+  it("includes video duration in profile post thumbnails", async () => {
+    mocks.user.findFirst.mockResolvedValue(profile);
+    mocks.post.findMany.mockResolvedValue([
+      {
+        id: "video-1",
+        mediaUrl:
+          "https://res.cloudinary.com/test-cloud/video/upload/video-1.mp4",
+        thumbnailUrl:
+          "https://res.cloudinary.com/test-cloud/image/upload/video-1.jpg",
+        mediaType: "VIDEO",
+        duration: 24,
+      },
+    ]);
+
+    const response = await request(app).get("/users/creator/posts");
+
+    expect(response.status).toBe(200);
+    expect(response.body.items[0]).toMatchObject({
+      id: "video-1",
+      mediaType: "VIDEO",
+      duration: 24,
+    });
+  });
 });

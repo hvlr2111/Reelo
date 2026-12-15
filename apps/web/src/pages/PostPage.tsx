@@ -22,6 +22,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/context/useAuth";
 import { useDeletePost, usePost } from "@/hooks/useUsers";
 import { cld } from "@/lib/cloudinary";
+import { VideoPlayer } from "@/components/VideoPlayer";
 import { UsersApiError } from "@/lib/usersApi";
 
 function PostSkeleton() {
@@ -196,17 +197,18 @@ export function PostPage() {
             </DropdownMenu>
           )}
         </header>
-        <div className="media-frame aspect-[4/5] rounded-none border-x-0 bg-black/5 ring-0 dark:bg-black/30">
-          {post.mediaType === "VIDEO" ? (
-            <video
-              aria-label={`Video posted by @${post.author.username}`}
-              className="size-full object-contain"
-              controls
-              playsInline
-              preload="metadata"
-              src={mediaUrl}
-            />
-          ) : (
+        {post.mediaType === "VIDEO" ? (
+          <VideoPlayer
+            duration={post.duration ?? null}
+            height={post.height ?? null}
+            postId={post.id}
+            poster={post.thumbnailUrl}
+            priority
+            src={post.mediaUrl}
+            width={post.width ?? null}
+          />
+        ) : (
+          <div className="media-frame aspect-[4/5] rounded-none border-x-0 bg-black/5 ring-0 dark:bg-black/30">
             <img
               alt={`Post by @${post.author.username}`}
               className="size-full object-contain"
@@ -215,8 +217,8 @@ export function PostPage() {
               src={mediaUrl}
               width={post.width ?? 960}
             />
-          )}
-        </div>
+          </div>
+        )}
         <div className="space-y-3 p-4 sm:p-5">
           <div
             aria-label="Likes and comments"
