@@ -2,6 +2,7 @@ import { Prisma } from "@prisma/client";
 import { Router } from "express";
 import type { Request } from "express";
 import { z } from "zod";
+import { cloudinary } from "../config/cloudinary";
 import { asyncHandler } from "../middleware/asyncHandler";
 import { HttpError } from "../middleware/errorHandler";
 import { optionalAuth } from "../middleware/optionalAuth";
@@ -12,6 +13,8 @@ import {
   profileUsernameSchema,
   updateProfileSchema,
 } from "../schemas/users";
+import { updateAvatarSchema } from "../schemas/media";
+import { validateCloudinaryAsset } from "../lib/cloudinaryAssets";
 
 const publicUserSelect = {
   id: true,
@@ -117,6 +120,75 @@ usersRouter.get(
         ),
       ),
     });
+  }),
+);
+
+usersRouter.patch(
+  "/me/avatar",
+  requireAuth,
+  asyncHandler(async (request, response) => {
+    const userId = request.auth?.userId;
+    if (!userId) {
+      throw new HttpError(401, "Authentication required.");
+    }
+
+    const input = updateAvatarSchema.parse(request.body);
+    if ("avatarUrl" in input) {
+      if (!input.publicId.startsWith("reelo/avatars/")) {
+        throw new HttpError(
+          400,
+          "Profile photos must be uploaded to the Reelo avatars folder.",
+        );
+      }
+      try {
+        validateCloudinaryAsset(input.avatarUrl, input.publicId, "image");
+      } catch (error) {
+        throw new HttpError(
+          400,
+          error instanceof Error ? error.message : "Invalid avatar URL.",
+        );
+      }
+    }
+
+    const currentUser = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { avatarPublicId: true },
+    });
+    if (!currentUser) {
+      throw new HttpError(401, "Authentication required.");
+    }
+
+    if (
+      currentUser.avatarPublicId &&
+      ("publicId" in input
+        ? currentUser.avatarPublicId !== input.publicId
+        : true)
+    ) {
+      const result = await cloudinary.uploader.destroy(
+        currentUser.avatarPublicId,
+        { resource_type: "image", invalidate: true },
+      );
+      if (result.result !== "ok" && result.result !== "not found") {
+        throw new HttpError(502, "Unable to remove the previous avatar.");
+      }
+    }
+
+    const user = await prisma.user.update({
+      where: { id: userId },
+      data:
+        "avatarUrl" in input
+          ? { avatarUrl: input.avatarUrl, avatarPublicId: input.publicId }
+          : { avatarUrl: null, avatarPublicId: null },
+      select: {
+        id: true,
+        username: true,
+        bio: true,
+        avatarUrl: true,
+        createdAt: true,
+      },
+    });
+
+    response.json({ user });
   }),
 );
 

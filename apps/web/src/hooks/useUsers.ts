@@ -12,13 +12,17 @@ import {
   getFollowers,
   getFollowing,
   getProfile,
+  getPost,
   getSuggestions,
   getUserPosts,
   setFollow,
+  updateAvatar,
   updateProfile,
+  deletePost,
 } from "@/lib/usersApi";
 import type {
   UpdatedUser,
+  AvatarUpdateInput,
   UserListItem,
   UserListPage,
   UserProfile,
@@ -33,6 +37,7 @@ export const followersQueryKey = (username: string) =>
 export const followingQueryKey = (username: string) =>
   ["following", username] as const;
 export const suggestionsQueryKey = ["suggestions"] as const;
+export const postQueryKey = (id: string) => ["post", id] as const;
 
 export function useProfile(username: string) {
   return useQuery({
@@ -88,6 +93,27 @@ export function useSuggestions() {
   return useQuery({
     queryKey: suggestionsQueryKey,
     queryFn: getSuggestions,
+  });
+}
+
+export function usePost(id: string) {
+  return useQuery({
+    queryKey: postQueryKey(id),
+    queryFn: () => getPost(id),
+    enabled: Boolean(id),
+  });
+}
+
+export function useDeletePost() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: deletePost,
+    onSuccess: (_result, postId) => {
+      queryClient.removeQueries({ queryKey: postQueryKey(postId) });
+      void queryClient.invalidateQueries({ queryKey: ["user-posts"] });
+      void queryClient.invalidateQueries({ queryKey: ["profile"] });
+      void queryClient.invalidateQueries({ queryKey: ["feed"] });
+    },
   });
 }
 
@@ -335,6 +361,26 @@ export function useUpdateProfile() {
         updated,
       );
       queryClient.setQueryData(profileQueryKey(user.username), updated);
+    },
+  });
+}
+
+export function useUpdateAvatar() {
+  const queryClient = useQueryClient();
+  const { updateUser } = useAuth();
+
+  return useMutation({
+    mutationFn: (input: AvatarUpdateInput) => updateAvatar(input),
+    onSuccess: (user) => {
+      updateUser({ avatarUrl: user.avatarUrl });
+      queryClient.setQueriesData<UserProfile>(
+        { queryKey: ["profile"] },
+        (profile) =>
+          profile?.id === user.id
+            ? { ...profile, avatarUrl: user.avatarUrl }
+            : profile,
+      );
+      void queryClient.invalidateQueries({ queryKey: ["profile"] });
     },
   });
 }

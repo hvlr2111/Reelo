@@ -1,2 +1,26 @@
 # Reelo
+
 Full-stack short-form photo &amp; video social app: React, TypeScript, Node, Postgres, with real-time notifications and infinite-scroll feeds.
+
+## Cloudinary media uploads
+
+The API requires `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and
+`CLOUDINARY_API_SECRET` in `apps/api/.env`. Upload signatures are issued by the
+API, but browser clients send file bytes directly to Cloudinary.
+
+Create signed upload presets named by `CLOUDINARY_IMAGE_UPLOAD_PRESET` and
+`CLOUDINARY_VIDEO_UPLOAD_PRESET` (default names: `reelo_images` and
+`reelo_videos`). Enable signed uploads on both presets. Configure the image
+preset for image resources and the video preset for video resources; avatar
+uploads use the image preset. The API signs the allowed formats and upload
+folder. The browser validates JPEG/PNG/WebP/GIF (10 MB), MP4/WebM/MOV (50 MB),
+and video duration (60 seconds) before upload. The current Cloudinary console
+does not expose preset file-size limits, so file-size enforcement is client
+side; the API never receives file bytes.
+Apply the added asset metadata migration with
+`npm run db:migrate --workspace @reelo/api` before deploying the updated API.
+
+Neon CLI setup stores branch credentials in the ignored root `.env.local`
+(`DATABASE_URL` for pooled queries and `DATABASE_URL_UNPOOLED` for Prisma
+migrations). Use `neon-env run -- npm run dev` to inject the linked branch
+environment into local commands.

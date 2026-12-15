@@ -8,7 +8,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { useAuth } from "@/context/useAuth";
 import { useTheme } from "@/context/useTheme";
 import {
-  CreatePage,
+  HashtagPage,
   HomePage,
   NotFoundPage,
   NotificationsPage,
@@ -16,6 +16,8 @@ import {
   SettingsPage,
 } from "@/pages/AppPages";
 import { ProfilePage } from "@/pages/ProfilePage";
+import { CreatePostPage } from "@/pages/CreatePostPage";
+import { PostPage } from "@/pages/PostPage";
 import { DesignPage } from "@/pages/DesignPage";
 import { LoginPage } from "@/pages/LoginPage";
 import { RegisterPage } from "@/pages/RegisterPage";
@@ -66,7 +68,9 @@ function App() {
           <Route element={<AppLayout />}>
             <Route index element={<HomePage />} />
             <Route path="search" element={<SearchPage />} />
-            <Route path="create" element={<CreatePage />} />
+            <Route path="create" element={<CreatePostPage />} />
+            <Route path="p/:id" element={<PostPage />} />
+            <Route path="tag/:tag" element={<HashtagPage />} />
             <Route path="notifications" element={<NotificationsPage />} />
             <Route path="profile" element={<MyProfileRedirect />} />
             <Route path="u/:username" element={<ProfilePage />} />

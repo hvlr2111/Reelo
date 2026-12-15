@@ -56,6 +56,27 @@ const followResponseSchema = z.object({
   followersCount: z.number().int().nonnegative(),
 });
 
+const postDetailSchema = z.object({
+  id: z.string(),
+  mediaUrl: z.string().url(),
+  thumbnailUrl: z.string().url().nullable(),
+  mediaType: z.enum(["IMAGE", "VIDEO"]),
+  caption: z.string().nullable(),
+  createdAt: z.string(),
+  author: z.object({
+    id: z.string(),
+    username: z.string(),
+    avatarUrl: z.string().nullable(),
+  }),
+  width: z.number().nullable().optional(),
+  height: z.number().nullable().optional(),
+  duration: z.number().nullable().optional(),
+  likesCount: z.number().int().nonnegative(),
+  commentsCount: z.number().int().nonnegative(),
+  hashtags: z.array(z.string()),
+  likedByMe: z.boolean(),
+});
+
 const errorSchema = z.object({ error: z.string() });
 
 export type UserProfile = z.infer<typeof userProfileSchema>;
@@ -65,6 +86,7 @@ export type UserPost = z.infer<typeof postSchema>;
 export type UserPostPage = z.infer<typeof postPageSchema>;
 export type FollowResponse = z.infer<typeof followResponseSchema>;
 export type UpdatedUser = z.infer<typeof updatedUserSchema>["user"];
+export type PostDetail = z.infer<typeof postDetailSchema>;
 
 const apiUrl = import.meta.env.VITE_API_URL ?? "http://localhost:3000";
 
@@ -173,6 +195,46 @@ export function updateProfile(input: {
   bio: string;
 }): Promise<UpdatedUser> {
   return requestJson("/users/me", updatedUserSchema, {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  }).then((response) => response.user);
+}
+
+export async function createPost(input: {
+  mediaUrl: string;
+  publicId: string;
+  mediaType: "IMAGE" | "VIDEO";
+  width: number;
+  height: number;
+  duration?: number;
+  caption: string;
+}): Promise<PostDetail> {
+  return requestJson("/posts", postDetailSchema, {
+    method: "POST",
+    body: JSON.stringify(input),
+  }).then((response) => response);
+}
+
+export function getPost(id: string): Promise<PostDetail> {
+  return requestJson(
+    `/posts/${encodeURIComponent(id)}`,
+    z.object({ post: postDetailSchema }),
+  ).then((response) => response.post);
+}
+
+export async function deletePost(id: string): Promise<void> {
+  await requestJson(
+    `/posts/${encodeURIComponent(id)}`,
+    z.object({ message: z.string() }),
+    { method: "DELETE" },
+  );
+}
+
+export type AvatarUpdateInput =
+  { avatarUrl: string; publicId: string } | { remove: true };
+
+export function updateAvatar(input: AvatarUpdateInput): Promise<UpdatedUser> {
+  return requestJson("/users/me/avatar", updatedUserSchema, {
     method: "PATCH",
     body: JSON.stringify(input),
   }).then((response) => response.user);

@@ -6,6 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useUserPosts } from "@/hooks/useUsers";
 import type { UserProfile } from "@/lib/usersApi";
 import { Link } from "react-router-dom";
+import { cld } from "@/lib/cloudinary";
 
 interface PostsGridProps {
   profile: UserProfile;
@@ -107,25 +108,29 @@ export function PostsGrid({ profile }: PostsGridProps) {
     <section aria-label={`Posts by @${profile.username}`}>
       <div className="grid grid-cols-3 gap-1.5 sm:gap-3">
         {posts.map((post) => (
-          <div
-            className="media-frame group relative aspect-square bg-muted"
+          <Link
+            aria-label={`Open ${post.mediaType.toLowerCase()} post by @${profile.username}`}
+            className="media-frame group relative block aspect-square bg-muted"
             key={post.id}
+            to={`/p/${encodeURIComponent(post.id)}`}
           >
             <img
               alt={`Post by @${profile.username}`}
               className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+              height={600}
               loading="lazy"
-              src={post.thumbnailUrl ?? post.mediaUrl}
+              src={cld(post.thumbnailUrl ?? post.mediaUrl, { width: 600 })}
+              width={600}
             />
             {post.mediaType === "VIDEO" && (
               <span className="absolute inset-0 flex items-center justify-center bg-black/10 text-white opacity-0 transition-opacity group-hover:opacity-100">
                 <CirclePlay
-                  aria-label="Video"
+                  aria-hidden="true"
                   className="size-9 drop-shadow-md"
                 />
               </span>
             )}
-          </div>
+          </Link>
         ))}
       </div>
       <div aria-hidden="true" className="h-2" ref={sentinelRef} />

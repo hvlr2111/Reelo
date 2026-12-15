@@ -1,8 +1,7 @@
-import { Bell, Camera, House, ImagePlus, Search, Settings } from "lucide-react";
+import { Bell, Camera, House, Search, Settings } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import { Link } from "react-router-dom";
-import { toast } from "sonner";
+import { Link, useParams } from "react-router-dom";
 import { EmptyState } from "@/components/EmptyState";
 import { SuggestedUsers } from "@/components/SuggestedUsers";
 import { Button } from "@/components/ui/button";
@@ -81,24 +80,6 @@ export function SearchPage() {
   );
 }
 
-export function CreatePage() {
-  return (
-    <EmptyPage
-      action={
-        <Button onClick={() => toast.info("Media uploads are coming soon.")}>
-          <ImagePlus aria-hidden="true" />
-          Choose a photo or video
-        </Button>
-      }
-      description="Make a little room for a moment you want to share."
-      emptyDescription="Your camera roll is ready when you are."
-      emptyTitle="Create your first post"
-      icon={ImagePlus}
-      title="Create"
-    />
-  );
-}
-
 export function NotificationsPage() {
   return (
     <EmptyPage
@@ -119,6 +100,19 @@ export function SettingsPage() {
       emptyTitle="Settings are coming soon"
       icon={Settings}
       title="Settings"
+    />
+  );
+}
+
+export function HashtagPage() {
+  const { tag = "" } = useParams();
+  return (
+    <EmptyPage
+      description={`Explore moments shared with #${tag}.`}
+      emptyDescription="Hashtag browsing is coming soon."
+      emptyTitle={`#${tag}`}
+      icon={Search}
+      title={`#${tag}`}
     />
   );
 }

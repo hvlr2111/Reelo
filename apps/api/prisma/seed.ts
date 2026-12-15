@@ -54,6 +54,7 @@ async function seed(): Promise<void> {
       id: `seed-post-${number}`,
       authorId: users[index % users.length].id,
       mediaType,
+      publicId: null,
       mediaUrl:
         mediaType === MediaType.VIDEO
           ? "https://example.com/placeholder-video.mp4"

@@ -1,4 +1,5 @@
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { cld } from "@/lib/cloudinary";
 import { cn } from "@/lib/utils";
 
 type AvatarSize = "sm" | "md" | "lg";
@@ -36,6 +37,8 @@ export function GradientAvatar({
   size = "md",
   className,
 }: GradientAvatarProps) {
+  const imageWidth = size === "sm" ? 96 : size === "md" ? 160 : 240;
+
   return (
     <span
       className={cn(
@@ -48,7 +51,15 @@ export function GradientAvatar({
         className={cn(sizeClasses[size], "border-2 border-background")}
         aria-label={name}
       >
-        {src && <AvatarImage src={src} alt={name} />}
+        {src && (
+          <AvatarImage
+            src={cld(src, { width: imageWidth })}
+            alt={name}
+            loading="lazy"
+            width={imageWidth}
+            height={imageWidth}
+          />
+        )}
         <AvatarFallback aria-label={`${name} initials`}>
           {getInitials(name)}
         </AvatarFallback>
