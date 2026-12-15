@@ -1,4 +1,5 @@
-import { memo, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
+import type { MouseEvent } from "react";
 import {
   ArrowUpRight,
   Heart,
@@ -6,13 +7,16 @@ import {
   MoreHorizontal,
   Share2,
 } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { useAuth } from "@/context/useAuth";
 import { useDeletePost } from "@/hooks/useUsers";
+import { useLikeToggle } from "@/hooks/useInteractions";
 import type { FeedItem } from "@/lib/feedApi";
 import { cld } from "@/lib/cloudinary";
 import { VideoPlayer } from "@/components/VideoPlayer";
+import { LikeButton } from "@/components/LikeButton";
+import { CommentsSheet } from "@/components/CommentsSheet";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -102,8 +106,26 @@ function Caption({
   );
 }
 
-function PostMedia({ post }: { post: FeedItem }) {
+function PostMedia({
+  post,
+  onDoubleTapLike,
+}: {
+  post: FeedItem;
+  onDoubleTapLike: () => void;
+}) {
+  const navigate = useNavigate();
+  const tapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const burstTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastTapRef = useRef(0);
   const [loaded, setLoaded] = useState(false);
+  const [showLikeBurst, setShowLikeBurst] = useState(false);
+  useEffect(
+    () => () => {
+      if (tapTimerRef.current) window.clearTimeout(tapTimerRef.current);
+      if (burstTimerRef.current) window.clearTimeout(burstTimerRef.current);
+    },
+    [],
+  );
   if (post.mediaType === "VIDEO") {
     return (
       <VideoPlayer
@@ -113,6 +135,7 @@ function PostMedia({ post }: { post: FeedItem }) {
         poster={post.thumbnailUrl}
         src={post.mediaUrl}
         width={post.width}
+        onDoubleTap={onDoubleTapLike}
       />
     );
   }
@@ -124,12 +147,43 @@ function PostMedia({ post }: { post: FeedItem }) {
   const aspectRatio = Math.min(1.91, Math.max(4 / 5, mediaRatio));
   const thumbnail = cld(post.mediaUrl, { width: 960 });
 
+  function handleImageClick(event: MouseEvent<HTMLDivElement>) {
+    event.preventDefault();
+    const now = Date.now();
+    if (now - lastTapRef.current < 280) {
+      lastTapRef.current = 0;
+      if (tapTimerRef.current) window.clearTimeout(tapTimerRef.current);
+      onDoubleTapLike();
+      setShowLikeBurst(true);
+      if (burstTimerRef.current) window.clearTimeout(burstTimerRef.current);
+      burstTimerRef.current = window.setTimeout(
+        () => setShowLikeBurst(false),
+        750,
+      );
+      return;
+    }
+
+    lastTapRef.current = now;
+    tapTimerRef.current = window.setTimeout(() => {
+      lastTapRef.current = 0;
+      navigate(`/p/${encodeURIComponent(post.id)}`);
+    }, 280);
+  }
+
   return (
-    <Link
+    <div
       aria-label={`Open post by @${post.author.username}`}
-      className="media-frame relative block bg-muted"
+      className="media-frame relative block cursor-pointer bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      onClick={handleImageClick}
+      onKeyDown={(event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          navigate(`/p/${encodeURIComponent(post.id)}`);
+        }
+      }}
+      role="link"
       style={{ aspectRatio: String(aspectRatio) }}
-      to={`/p/${encodeURIComponent(post.id)}`}
+      tabIndex={0}
     >
       {!loaded && thumbnail && (
         <Skeleton className="shimmer absolute inset-0 size-full rounded-none" />
@@ -146,15 +200,27 @@ function PostMedia({ post }: { post: FeedItem }) {
           width={post.width ?? 960}
         />
       )}
-    </Link>
+      {showLikeBurst && (
+        <Heart
+          aria-hidden="true"
+          className="pointer-events-none absolute left-1/2 top-1/2 z-10 size-24 -translate-x-1/2 -translate-y-1/2 motion-safe:animate-heart-pop fill-white text-white drop-shadow-lg"
+        />
+      )}
+    </div>
   );
 }
 
 export const PostCard = memo(function PostCard({ post }: { post: FeedItem }) {
   const { user } = useAuth();
   const removePost = useDeletePost();
+  const likeMutation = useLikeToggle(post);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const isAuthor = user?.id === post.author.id;
+  const likeOnDoubleTap = () => {
+    if (!post.likedByMe && !likeMutation.isPending) {
+      likeMutation.mutate(true);
+    }
+  };
 
   async function copyPostLink() {
     try {
@@ -245,44 +311,18 @@ export const PostCard = memo(function PostCard({ post }: { post: FeedItem }) {
             </DropdownMenuContent>
           </DropdownMenu>
         </header>
-        <PostMedia post={post} />
+        <PostMedia onDoubleTapLike={likeOnDoubleTap} post={post} />
         <div className="space-y-3 p-4 sm:p-5">
           <div className="flex items-center gap-4 text-muted-foreground">
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <span>
-                  <Button
-                    aria-label={`Like post, ${post.likesCount} likes`}
-                    disabled
-                    size="sm"
-                    variant="ghost"
-                  >
-                    <Heart
-                      aria-hidden="true"
-                      className="size-5 active:animate-heart-pop"
-                    />
-                    <span>{post.likesCount}</span>
-                  </Button>
-                </span>
-              </TooltipTrigger>
-              <TooltipContent>Coming soon</TooltipContent>
-            </Tooltip>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <span>
-                  <Button
-                    aria-label={`View comments, ${post.commentsCount} comments`}
-                    disabled
-                    size="sm"
-                    variant="ghost"
-                  >
-                    <MessageCircle aria-hidden="true" className="size-5" />
-                    <span>{post.commentsCount}</span>
-                  </Button>
-                </span>
-              </TooltipTrigger>
-              <TooltipContent>Coming soon</TooltipContent>
-            </Tooltip>
+            <LikeButton mutation={likeMutation} post={post} />
+            <CommentsSheet
+              commentsCount={post.commentsCount}
+              isPostAuthor={isAuthor}
+              postId={post.id}
+            >
+              <MessageCircle aria-hidden="true" className="size-5" />
+              <span>{post.commentsCount}</span>
+            </CommentsSheet>
             <Button
               aria-label="Share post"
               className="ml-auto"
@@ -295,6 +335,17 @@ export const PostCard = memo(function PostCard({ post }: { post: FeedItem }) {
           </div>
           {post.caption && (
             <Caption text={post.caption} username={post.author.username} />
+          )}
+          {post.commentsCount > 0 && (
+            <CommentsSheet
+              commentsCount={post.commentsCount}
+              isPostAuthor={isAuthor}
+              postId={post.id}
+            >
+              <span className="p-0 text-xs hover:bg-transparent">
+                View all {post.commentsCount} comments
+              </span>
+            </CommentsSheet>
           )}
         </div>
       </article>

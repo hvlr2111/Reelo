@@ -15,6 +15,7 @@ import {
 } from "../schemas/users";
 import { updateAvatarSchema } from "../schemas/media";
 import { validateCloudinaryAsset } from "../lib/cloudinaryAssets";
+import { createNotification } from "../services/notifications";
 
 const publicUserSelect = {
   id: true,
@@ -43,7 +44,27 @@ const postSelect = {
   thumbnailUrl: true,
   mediaType: true,
   duration: true,
+  _count: {
+    select: {
+      likes: true,
+      comments: true,
+    },
+  },
+  likes: {
+    where: { userId: "" },
+    select: { userId: true },
+  },
 } satisfies Prisma.PostSelect;
+
+function postSelectForViewer(viewerId?: string): Prisma.PostSelect {
+  return {
+    ...postSelect,
+    likes: {
+      where: { userId: viewerId ?? "__guest__" },
+      select: { userId: true },
+    },
+  };
+}
 
 type UserListItem = {
   id: string;
@@ -323,13 +344,22 @@ usersRouter.get(
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
       take: limit + 1,
-      select: postSelect,
+      select: postSelectForViewer(request.auth?.userId),
     });
 
     const hasMore = posts.length > limit;
     const items = posts.slice(0, limit);
     response.json({
-      items,
+      items: items.map((post) => ({
+        id: post.id,
+        mediaUrl: post.mediaUrl,
+        thumbnailUrl: post.thumbnailUrl,
+        mediaType: post.mediaType,
+        duration: post.duration,
+        likesCount: post._count.likes,
+        commentsCount: post._count.comments,
+        likedByMe: post.likes.length > 0,
+      })),
       nextCursor: hasMore ? items[items.length - 1]?.id : null,
     });
   }),
@@ -389,13 +419,18 @@ usersRouter.post(
       throw new HttpError(404, "User not found.");
     }
 
-    await prisma.follow.upsert({
-      where: { followerId_followingId: { followerId, followingId } },
-      create: { followerId, followingId },
-      update: {},
-    });
-    const followersCount = await prisma.follow.count({
-      where: { followingId },
+    const followersCount = await prisma.$transaction(async (transaction) => {
+      await transaction.follow.upsert({
+        where: { followerId_followingId: { followerId, followingId } },
+        create: { followerId, followingId },
+        update: {},
+      });
+      await createNotification(transaction, {
+        type: "NEW_FOLLOWER",
+        actorId: followerId,
+        userId: followingId,
+      });
+      return transaction.follow.count({ where: { followingId } });
     });
 
     response.json({ isFollowing: true, followersCount });
@@ -423,11 +458,18 @@ usersRouter.delete(
       throw new HttpError(404, "User not found.");
     }
 
-    await prisma.follow.deleteMany({
-      where: { followerId, followingId },
-    });
-    const followersCount = await prisma.follow.count({
-      where: { followingId },
+    const followersCount = await prisma.$transaction(async (transaction) => {
+      await transaction.follow.deleteMany({
+        where: { followerId, followingId },
+      });
+      await transaction.notification.deleteMany({
+        where: {
+          type: "NEW_FOLLOWER",
+          actorId: followerId,
+          userId: followingId,
+        },
+      });
+      return transaction.follow.count({ where: { followingId } });
     });
 
     response.json({ isFollowing: false, followersCount });

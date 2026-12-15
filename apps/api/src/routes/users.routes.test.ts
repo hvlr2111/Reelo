@@ -13,6 +13,17 @@ const mocks = vi.hoisted(() => {
   process.env.CLOUDINARY_API_KEY = "test-key";
   process.env.CLOUDINARY_API_SECRET = "test-secret";
 
+  const follow = {
+    findUnique: vi.fn(),
+    findMany: vi.fn(),
+    upsert: vi.fn(),
+    deleteMany: vi.fn(),
+    count: vi.fn(),
+  };
+  const notification = {
+    upsert: vi.fn(),
+    deleteMany: vi.fn(),
+  };
   return {
     user: {
       findFirst: vi.fn(),
@@ -20,13 +31,9 @@ const mocks = vi.hoisted(() => {
       findMany: vi.fn(),
       update: vi.fn(),
     },
-    follow: {
-      findUnique: vi.fn(),
-      findMany: vi.fn(),
-      upsert: vi.fn(),
-      deleteMany: vi.fn(),
-      count: vi.fn(),
-    },
+    follow,
+    notification,
+    transaction: { follow, notification },
     post: {
       findMany: vi.fn(),
     },
@@ -35,6 +42,9 @@ const mocks = vi.hoisted(() => {
 
 vi.mock("../lib/prisma", () => ({
   prisma: {
+    $transaction: (
+      callback: (transaction: typeof mocks.transaction) => unknown,
+    ) => callback(mocks.transaction),
     user: mocks.user,
     follow: mocks.follow,
     post: mocks.post,
@@ -163,6 +173,8 @@ describe("user profile and follow routes", () => {
           "https://res.cloudinary.com/test-cloud/image/upload/video-1.jpg",
         mediaType: "VIDEO",
         duration: 24,
+        _count: { likes: 3, comments: 4 },
+        likes: [],
       },
     ]);
 
@@ -173,6 +185,9 @@ describe("user profile and follow routes", () => {
       id: "video-1",
       mediaType: "VIDEO",
       duration: 24,
+      likesCount: 3,
+      commentsCount: 4,
+      likedByMe: false,
     });
   });
 });

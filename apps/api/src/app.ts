@@ -7,6 +7,7 @@ import { env } from "./config/env";
 import { errorHandler } from "./middleware/errorHandler";
 import { feedRouter } from "./routes/feed";
 import { authRouter } from "./routes/auth";
+import { commentsRouter, postInteractionsRouter } from "./routes/interactions";
 import { postsRouter } from "./routes/posts";
 import { uploadsRouter } from "./routes/uploads";
 import { usersRouter } from "./routes/users";
@@ -35,6 +36,8 @@ app.get("/health", (_request, response) => {
 app.use("/auth", authRateLimit, authRouter);
 app.use("/uploads", uploadsRouter);
 app.use("/posts", postsRouter);
+app.use("/posts", postInteractionsRouter);
+app.use("/comments", commentsRouter);
 app.use("/", feedRouter);
 app.use("/users", usersRouter);
 app.use(errorHandler);

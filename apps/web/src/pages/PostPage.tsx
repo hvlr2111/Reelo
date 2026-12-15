@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Heart, MessageCircle, MoreHorizontal } from "lucide-react";
+import { ArrowLeft, Heart, MoreHorizontal } from "lucide-react";
 import { toast } from "sonner";
 import { GradientAvatar } from "@/components/GradientAvatar";
 import { EmptyState } from "@/components/EmptyState";
@@ -24,6 +24,9 @@ import { useDeletePost, usePost } from "@/hooks/useUsers";
 import { cld } from "@/lib/cloudinary";
 import { VideoPlayer } from "@/components/VideoPlayer";
 import { UsersApiError } from "@/lib/usersApi";
+import { LikeButton } from "@/components/LikeButton";
+import { CommentsPanel } from "@/components/CommentsSheet";
+import { useLikeToggle } from "@/hooks/useInteractions";
 
 function PostSkeleton() {
   return (
@@ -91,7 +94,20 @@ export function PostPage() {
   const query = usePost(id);
   const removePost = useDeletePost();
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [showLikeBurst, setShowLikeBurst] = useState(false);
+  const burstTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastTouchTapRef = useRef(0);
   const post = query.data;
+  const likeMutation = useLikeToggle(
+    post ?? { id, likedByMe: false, likesCount: 0 },
+  );
+
+  useEffect(
+    () => () => {
+      if (burstTimerRef.current) window.clearTimeout(burstTimerRef.current);
+    },
+    [],
+  );
 
   if (query.isPending) return <PostSkeleton />;
   if (
@@ -135,6 +151,17 @@ export function PostPage() {
   const isAuthor = user?.id === post.author.id;
   const formattedDate = formatRelativeTime(post.createdAt);
   const mediaUrl = cld(post.mediaUrl, { width: 1100 });
+  const likeOnDoubleTap = () => {
+    if (!post.likedByMe && !likeMutation.isPending) {
+      likeMutation.mutate(true);
+    }
+    setShowLikeBurst(true);
+    if (burstTimerRef.current) window.clearTimeout(burstTimerRef.current);
+    burstTimerRef.current = window.setTimeout(
+      () => setShowLikeBurst(false),
+      750,
+    );
+  };
 
   const handleDelete = async () => {
     try {
@@ -206,35 +233,56 @@ export function PostPage() {
             priority
             src={post.mediaUrl}
             width={post.width ?? null}
+            onDoubleTap={likeOnDoubleTap}
           />
         ) : (
-          <div className="media-frame aspect-[4/5] rounded-none border-x-0 bg-black/5 ring-0 dark:bg-black/30">
+          <div className="media-frame relative aspect-[4/5] rounded-none border-x-0 bg-black/5 ring-0 dark:bg-black/30">
             <img
               alt={`Post by @${post.author.username}`}
               className="size-full object-contain"
               height={post.height ?? 1200}
               loading="lazy"
+              onDoubleClick={likeOnDoubleTap}
+              onPointerUp={(event) => {
+                if (event.pointerType !== "touch") return;
+                const now = Date.now();
+                if (now - lastTouchTapRef.current < 280) {
+                  lastTouchTapRef.current = 0;
+                  likeOnDoubleTap();
+                } else {
+                  lastTouchTapRef.current = now;
+                }
+              }}
               src={mediaUrl}
               width={post.width ?? 960}
             />
+            {showLikeBurst && (
+              <Heart
+                aria-hidden="true"
+                className="pointer-events-none absolute left-1/2 top-1/2 z-10 size-24 -translate-x-1/2 -translate-y-1/2 motion-safe:animate-heart-pop fill-white text-white drop-shadow-lg"
+              />
+            )}
           </div>
         )}
         <div className="space-y-3 p-4 sm:p-5">
-          <div
-            aria-label="Likes and comments"
-            className="flex items-center gap-5 border-b border-border pb-3 text-muted-foreground"
-          >
-            <span className="inline-flex items-center gap-2 text-sm">
-              <Heart aria-hidden="true" className="size-5" />
-              {post.likesCount}
-            </span>
-            <span className="inline-flex items-center gap-2 text-sm">
-              <MessageCircle aria-hidden="true" className="size-5" />
+          <div className="flex items-center gap-5 border-b border-border pb-3 text-muted-foreground">
+            <LikeButton mutation={likeMutation} post={post} />
+            <span
+              aria-label={`${post.commentsCount} comments`}
+              className="inline-flex items-center gap-2 text-sm"
+            >
+              <span className="sr-only">Comments</span>
               {post.commentsCount}
             </span>
-            <span className="ml-auto text-xs">More soon</span>
           </div>
           <Caption text={post.caption} />
+        </div>
+        <div className="border-t border-border p-4 sm:p-5">
+          <CommentsPanel
+            commentsCount={post.commentsCount}
+            isPostAuthor={isAuthor}
+            postId={post.id}
+          />
         </div>
       </article>
 

@@ -1,6 +1,13 @@
 import { memo, useCallback, useEffect, useId, useRef, useState } from "react";
 import type { KeyboardEvent, PointerEvent } from "react";
-import { LoaderCircle, Pause, Play, Volume2, VolumeX } from "lucide-react";
+import {
+  Heart,
+  LoaderCircle,
+  Pause,
+  Play,
+  Volume2,
+  VolumeX,
+} from "lucide-react";
 import { useReducedMotion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -16,6 +23,7 @@ export interface VideoPlayerProps {
   duration: number | null;
   postId: string;
   priority?: boolean;
+  onDoubleTap?: () => void;
 }
 
 type FlashIcon = "play" | "pause" | null;
@@ -49,6 +57,7 @@ export const VideoPlayer = memo(function VideoPlayer({
   duration,
   postId,
   priority = false,
+  onDoubleTap,
 }: VideoPlayerProps) {
   const playerId = useId();
   const registrationId = `${postId}:${playerId}`;
@@ -64,6 +73,9 @@ export const VideoPlayer = memo(function VideoPlayer({
   const wasPlayingWhenHiddenRef = useRef(false);
   const scrubbingRef = useRef(false);
   const flashTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const tapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const burstTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastTapRef = useRef(0);
   const [shouldLoad, setShouldLoad] = useState(false);
   const [isInView, setIsInView] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -72,6 +84,7 @@ export const VideoPlayer = memo(function VideoPlayer({
   const [hasError, setHasError] = useState(false);
   const [autoplayBlocked, setAutoplayBlocked] = useState(false);
   const [flashIcon, setFlashIcon] = useState<FlashIcon>(null);
+  const [showLikeBurst, setShowLikeBurst] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [mediaDuration, setMediaDuration] = useState(duration ?? 0);
   const [isScrubbing, setIsScrubbing] = useState(false);
@@ -135,6 +148,32 @@ export const VideoPlayer = memo(function VideoPlayer({
     if (flashTimerRef.current) window.clearTimeout(flashTimerRef.current);
     flashTimerRef.current = window.setTimeout(() => setFlashIcon(null), 550);
   }, [pausePlayback, startPlayback]);
+
+  const handleTap = useCallback(() => {
+    const now = Date.now();
+    if (now - lastTapRef.current < 280) {
+      lastTapRef.current = 0;
+      if (tapTimerRef.current) window.clearTimeout(tapTimerRef.current);
+      if (onDoubleTap) {
+        onDoubleTap();
+        setShowLikeBurst(true);
+        if (burstTimerRef.current) window.clearTimeout(burstTimerRef.current);
+        burstTimerRef.current = window.setTimeout(
+          () => setShowLikeBurst(false),
+          750,
+        );
+      } else {
+        togglePlayback();
+      }
+      return;
+    }
+
+    lastTapRef.current = now;
+    tapTimerRef.current = window.setTimeout(() => {
+      lastTapRef.current = 0;
+      togglePlayback();
+    }, 280);
+  }, [onDoubleTap, togglePlayback]);
 
   const showError = useCallback(() => {
     setHasError(true);
@@ -264,6 +303,8 @@ export const VideoPlayer = memo(function VideoPlayer({
   useEffect(
     () => () => {
       if (flashTimerRef.current) window.clearTimeout(flashTimerRef.current);
+      if (tapTimerRef.current) window.clearTimeout(tapTimerRef.current);
+      if (burstTimerRef.current) window.clearTimeout(burstTimerRef.current);
     },
     [],
   );
@@ -348,10 +389,7 @@ export const VideoPlayer = memo(function VideoPlayer({
           width={width ?? 960}
         />
       )}
-      <div
-        className="absolute inset-0 z-10 cursor-pointer"
-        onClick={togglePlayback}
-      >
+      <div className="absolute inset-0 z-10 cursor-pointer" onClick={handleTap}>
         <video
           aria-label={`Video by post ${postId}`}
           className="size-full object-cover"
@@ -407,7 +445,7 @@ export const VideoPlayer = memo(function VideoPlayer({
           className="absolute left-1/2 top-1/2 z-20 size-14 -translate-x-1/2 -translate-y-1/2 rounded-full bg-black/55 text-white shadow-lg backdrop-blur-sm hover:bg-black/70"
           onClick={(event) => {
             event.stopPropagation();
-            togglePlayback();
+            handleTap();
           }}
           size="icon"
           variant="ghost"
@@ -425,6 +463,12 @@ export const VideoPlayer = memo(function VideoPlayer({
             <Play className="ml-1 size-8 fill-current" />
           ) : (
             <Pause className="size-8 fill-current" />
+          )}
+          {showLikeBurst && (
+            <Heart
+              aria-hidden="true"
+              className="pointer-events-none absolute left-1/2 top-1/2 z-30 size-24 -translate-x-1/2 -translate-y-1/2 motion-safe:animate-heart-pop fill-white text-white drop-shadow-lg"
+            />
           )}
         </span>
       )}

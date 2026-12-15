@@ -15,6 +15,7 @@ enum MediaType {
 
 enum NotificationType {
   FOLLOW
+  NEW_FOLLOWER
   LIKE
   COMMENT
 }
@@ -84,13 +85,14 @@ model Like {
 }
 
 model Comment {
-  id        String   @id @default(cuid())
-  userId    String
-  postId    String
-  text      String
-  createdAt DateTime @default(now())
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  id            String         @id @default(cuid())
+  userId        String
+  postId        String
+  text          String
+  createdAt     DateTime       @default(now())
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post          Post           @relation(fields: [postId], references: [id], onDelete: Cascade)
+  notifications Notification[]
 
   @@index([postId, createdAt])
   @@index([userId])
@@ -102,13 +104,16 @@ model Notification {
   actorId   String
   type      NotificationType
   postId    String?
+  commentId String?          @unique
   read      Boolean          @default(false)
   createdAt DateTime         @default(now())
   user      User             @relation("NotificationRecipient", fields: [userId], references: [id], onDelete: Cascade)
   actor     User             @relation("NotificationActor", fields: [actorId], references: [id], onDelete: Cascade)
   post      Post?            @relation(fields: [postId], references: [id], onDelete: SetNull)
+  comment   Comment?         @relation(fields: [commentId], references: [id], onDelete: Cascade)
 
   @@index([userId, read, createdAt])
+  @@index([userId, createdAt])
   @@index([actorId])
   @@index([postId])
 }

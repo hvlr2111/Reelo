@@ -211,6 +211,31 @@ describe("VideoPlayer", () => {
     expect(video.play).toHaveBeenCalledTimes(2);
   });
 
+  it("uses a double tap for liking without toggling video playback", () => {
+    const onDoubleTap = vi.fn();
+    const { container } = render(
+      <VideoPlaybackProvider>
+        <VideoPlayer
+          duration={24}
+          height={1280}
+          onDoubleTap={onDoubleTap}
+          postId="post-1"
+          poster="https://res.cloudinary.com/test/image/upload/poster.jpg"
+          src="https://res.cloudinary.com/test/video/upload/video.mp4"
+          width={720}
+        />
+      </VideoPlaybackProvider>,
+    );
+    const video = container.querySelector("video");
+    if (!video) throw new Error("Video element was not rendered.");
+
+    fireEvent.click(video);
+    fireEvent.click(video);
+
+    expect(onDoubleTap).toHaveBeenCalledTimes(1);
+    expect(video.play).not.toHaveBeenCalled();
+  });
+
   it("updates the mute button pressed state across playback preference changes", () => {
     renderPlayer();
     const muteButton = screen.getByRole("button", { name: "Mute video" });
