@@ -1,9 +1,8 @@
-import { Bell, Camera, House, Search, Settings } from "lucide-react";
+import { Bell, House, Search, Settings } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { EmptyState } from "@/components/EmptyState";
-import { SuggestedUsers } from "@/components/SuggestedUsers";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 
@@ -53,21 +52,6 @@ function EmptyPage({
   );
 }
 
-export function HomePage() {
-  return (
-    <>
-      <EmptyPage
-        description="Moments from the people you follow, all in one place."
-        emptyDescription="Follow a few creators and the best moments will find their way here."
-        emptyTitle="Your feed is ready for its first moment"
-        icon={Camera}
-        title="Home"
-      />
-      <SuggestedUsers />
-    </>
-  );
-}
-
 export function SearchPage() {
   return (
     <EmptyPage
@@ -100,19 +84,6 @@ export function SettingsPage() {
       emptyTitle="Settings are coming soon"
       icon={Settings}
       title="Settings"
-    />
-  );
-}
-
-export function HashtagPage() {
-  const { tag = "" } = useParams();
-  return (
-    <EmptyPage
-      description={`Explore moments shared with #${tag}.`}
-      emptyDescription="Hashtag browsing is coming soon."
-      emptyTitle={`#${tag}`}
-      icon={Search}
-      title={`#${tag}`}
     />
   );
 }

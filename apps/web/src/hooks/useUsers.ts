@@ -6,6 +6,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import type { InfiniteData } from "@tanstack/react-query";
+import type { QueryKey } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useAuth } from "@/context/useAuth";
 import {
@@ -27,6 +28,7 @@ import type {
   UserListPage,
   UserProfile,
 } from "@/lib/usersApi";
+import type { FeedItem } from "@/lib/feedApi";
 
 export const profileQueryKey = (username: string) =>
   ["profile", username] as const;
@@ -106,13 +108,50 @@ export function usePost(id: string) {
 
 export function useDeletePost() {
   const queryClient = useQueryClient();
-  return useMutation({
+  type CachedPage = { items: Array<Pick<FeedItem, "id">> };
+  type CachedPages = InfiniteData<CachedPage>;
+  type PostCacheSnapshot = [QueryKey, CachedPages | undefined][];
+
+  return useMutation<void, Error, string, { snapshots: PostCacheSnapshot }>({
     mutationFn: deletePost,
+    onMutate: async (postId) => {
+      const prefixes: QueryKey[] = [
+        ["feed"],
+        ["explore"],
+        ["tag-posts"],
+        ["user-posts"],
+      ];
+      await Promise.all(
+        prefixes.map((queryKey) => queryClient.cancelQueries({ queryKey })),
+      );
+      const snapshots: PostCacheSnapshot = prefixes.flatMap((queryKey) =>
+        queryClient.getQueriesData<CachedPages>({ queryKey }),
+      );
+
+      for (const [queryKey, data] of snapshots) {
+        if (!data) continue;
+        queryClient.setQueryData<CachedPages>(queryKey, {
+          ...data,
+          pages: data.pages.map((page) => ({
+            ...page,
+            items: page.items.filter((item) => item.id !== postId),
+          })),
+        });
+      }
+      return { snapshots };
+    },
+    onError: (_error, _postId, context) => {
+      context?.snapshots.forEach(([queryKey, data]) =>
+        queryClient.setQueryData(queryKey, data),
+      );
+    },
     onSuccess: (_result, postId) => {
       queryClient.removeQueries({ queryKey: postQueryKey(postId) });
       void queryClient.invalidateQueries({ queryKey: ["user-posts"] });
       void queryClient.invalidateQueries({ queryKey: ["profile"] });
       void queryClient.invalidateQueries({ queryKey: ["feed"] });
+      void queryClient.invalidateQueries({ queryKey: ["explore"] });
+      void queryClient.invalidateQueries({ queryKey: ["tag-posts"] });
     },
   });
 }

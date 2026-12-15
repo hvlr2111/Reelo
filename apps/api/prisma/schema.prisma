@@ -58,6 +58,7 @@ model Post {
   notifications Notification[]
 
   @@index([createdAt])
+  @@index([createdAt, id])
   @@index([authorId, createdAt])
 }
 
@@ -125,5 +126,5 @@ model PostHashtag {
   hashtag   Hashtag @relation(fields: [hashtagId], references: [id], onDelete: Cascade)
 
   @@id([postId, hashtagId])
-  @@index([hashtagId])
+  @@index([hashtagId, postId])
 }
