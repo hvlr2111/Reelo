@@ -34,6 +34,7 @@ import { cn } from "@/lib/utils";
 import { VideoPlaybackProvider } from "@/components/VideoPlaybackProvider";
 import { NotificationBell } from "@/components/NotificationBell";
 import { useNotificationSocket } from "@/hooks/useNotificationSocket";
+import { SearchNavItem } from "@/components/SearchNavItem";
 
 const navigation = [
   { to: "/", label: "Home", icon: House, end: true },
@@ -49,6 +50,9 @@ function NavigationLinks({ mobile = false }: { mobile?: boolean }) {
   return (
     <>
       {navigation.map(({ to, label, icon: Icon, ...item }) => {
+        if (label === "Search" && !mobile) {
+          return <SearchNavItem key={to} />;
+        }
         if (label === "Notifications") {
           return (
             <NotificationBell bottomNav={mobile} key={to} mobile={mobile} />

@@ -52,18 +52,6 @@ function EmptyPage({
   );
 }
 
-export function SearchPage() {
-  return (
-    <EmptyPage
-      description="Find creators, places, and moments worth keeping."
-      emptyDescription="Search is warming up. Soon you’ll be able to explore the Reelo community."
-      emptyTitle="Discover something new"
-      icon={Search}
-      title="Search"
-    />
-  );
-}
-
 export function SettingsPage() {
   return (
     <EmptyPage

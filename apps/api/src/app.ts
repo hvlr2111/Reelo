@@ -12,6 +12,7 @@ import { postsRouter } from "./routes/posts";
 import { uploadsRouter } from "./routes/uploads";
 import { usersRouter } from "./routes/users";
 import { notificationsRouter } from "./routes/notifications";
+import { searchRouter } from "./routes/search";
 
 export const app = express();
 
@@ -42,4 +43,5 @@ app.use("/comments", commentsRouter);
 app.use("/", feedRouter);
 app.use("/users", usersRouter);
 app.use("/notifications", notificationsRouter);
+app.use("/search", searchRouter);
 app.use(errorHandler);

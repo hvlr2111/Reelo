@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
-    "test": "tsx --test src/schemas/auth.test.ts src/lib/cloudinary.test.ts && vitest run src/lib/videoPlayback.test.tsx src/components/VideoPlayer.test.tsx src/components/LikeButton.test.tsx"
+    "test": "tsx --test src/schemas/auth.test.ts src/lib/cloudinary.test.ts && vitest run src/lib/videoPlayback.test.tsx src/components/VideoPlayer.test.tsx src/components/LikeButton.test.tsx src/hooks/useDebouncedValue.test.tsx src/hooks/useRecentSearches.test.tsx src/components/SearchBar.test.tsx"
   },
   "dependencies": {
     "@fontsource-variable/plus-jakarta-sans": "^5.3.1",

@@ -1,11 +1,13 @@
 generator client {
-  provider = "prisma-client-js"
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
 }
 
 datasource db {
-  provider  = "postgresql"
-  url       = env("DATABASE_URL")
-  directUrl = env("DATABASE_URL_UNPOOLED")
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  directUrl  = env("DATABASE_URL_UNPOOLED")
+  extensions = [pg_trgm]
 }
 
 enum MediaType {
@@ -38,6 +40,7 @@ model User {
   activity       Notification[] @relation("NotificationActor")
 
   @@index([createdAt])
+  @@index([username(ops: raw("gin_trgm_ops"))], type: Gin, map: "User_username_trgm_idx")
 }
 
 model Post {
@@ -122,6 +125,8 @@ model Hashtag {
   id    String        @id @default(cuid())
   name  String        @unique
   posts PostHashtag[]
+
+  @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "Hashtag_name_trgm_idx")
 }
 
 model PostHashtag {

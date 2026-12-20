@@ -6,7 +6,7 @@
     "dev": "ts-node-dev --respawn --transpile-only src/index.ts",
     "build": "tsc -p tsconfig.json && tsc -p tsconfig.seed.json",
     "start": "node dist/index.js",
-    "test": "tsx --test src/schemas/auth.test.ts && vitest run src/routes/auth.routes.test.ts src/routes/users.routes.test.ts src/routes/interactions.routes.test.ts src/routes/notifications.routes.test.ts src/socket.test.ts src/routes/media.routes.test.ts src/routes/feed.routes.test.ts",
+    "test": "tsx --test src/schemas/auth.test.ts && vitest run src/routes/auth.routes.test.ts src/routes/users.routes.test.ts src/routes/interactions.routes.test.ts src/routes/notifications.routes.test.ts src/routes/search.routes.test.ts src/socket.test.ts src/routes/media.routes.test.ts src/routes/feed.routes.test.ts",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:seed": "prisma db seed"
