@@ -39,3 +39,26 @@ the exact production origins. Express and Socket.IO both require credentialed
 CORS for that origin. In production, auth cookies must be `Secure`; use
 `SameSite=None` when the web app and API are cross-site (otherwise a suitable
 same-site cookie setting can be used). Never use wildcard CORS with credentials.
+
+## Seeding demo data
+
+Run `npm run db:seed --workspace @reelo/api` to create 25 mock users and 70
+posts with follows, likes, comments, hashtags, and demo notifications. The
+showcase login is `demo@seed.reelo.test` with the shared password
+`Password123!`; set `SEED_PASSWORD` in `apps/api/.env` to override it. The seed
+is reproducible and replaces only accounts whose email ends in
+`@seed.reelo.test`. Production runs are refused unless `--force` is explicitly
+passed.
+
+Optional local media belongs in `apps/api/prisma/seed-assets/images` and
+`apps/api/prisma/seed-assets/videos` (`.mp4`, `.webm`, or `.mov`). Without local
+images, the seed downloads Picsum images; without local videos, posts are
+images only. Cloudinary uploads use the `reelo/seed` folder and `seed` tag and
+are cached in the ignored `.upload-cache.json` file. Uploads consume Cloudinary
+free-tier quota, so use a development Cloudinary account. The cleanup command
+also deletes Cloudinary assets tagged `seed` in the configured account:
+
+```sh
+npm run db:seed --workspace @reelo/api
+npm run db:seed:clean --workspace @reelo/api
+```

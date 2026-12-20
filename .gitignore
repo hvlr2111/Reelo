@@ -156,3 +156,4 @@ vite.config.ts.timestamp-*
 .nx/workspace-data
 .nx/migrate-runs
 .neon
+/apps/api/prisma/seed-assets/.upload-cache.json
