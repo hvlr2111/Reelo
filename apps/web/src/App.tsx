@@ -7,12 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Toaster } from "@/components/ui/sonner";
 import { useAuth } from "@/context/useAuth";
 import { useTheme } from "@/context/useTheme";
-import {
-  NotFoundPage,
-  NotificationsPage,
-  SearchPage,
-  SettingsPage,
-} from "@/pages/AppPages";
+import { NotFoundPage, SearchPage, SettingsPage } from "@/pages/AppPages";
 import { HomePage, TagPage } from "@/pages/FeedPages";
 import { ProfilePage } from "@/pages/ProfilePage";
 import { CreatePostPage } from "@/pages/CreatePostPage";
@@ -20,6 +15,7 @@ import { PostPage } from "@/pages/PostPage";
 import { DesignPage } from "@/pages/DesignPage";
 import { LoginPage } from "@/pages/LoginPage";
 import { RegisterPage } from "@/pages/RegisterPage";
+import { NotificationsPage } from "@/pages/NotificationsPage";
 
 function MyProfileRedirect() {
   const { user } = useAuth();

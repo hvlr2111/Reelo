@@ -1,4 +1,4 @@
-import { Bell, House, Search, Settings } from "lucide-react";
+import { House, Search, Settings } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
@@ -60,18 +60,6 @@ export function SearchPage() {
       emptyTitle="Discover something new"
       icon={Search}
       title="Search"
-    />
-  );
-}
-
-export function NotificationsPage() {
-  return (
-    <EmptyPage
-      description="A quiet place for likes, comments, and new followers."
-      emptyDescription="When someone interacts with your posts, you’ll see it here."
-      emptyTitle="You’re all caught up"
-      icon={Bell}
-      title="Notifications"
     />
   );
 }

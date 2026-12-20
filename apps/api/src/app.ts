@@ -11,6 +11,7 @@ import { commentsRouter, postInteractionsRouter } from "./routes/interactions";
 import { postsRouter } from "./routes/posts";
 import { uploadsRouter } from "./routes/uploads";
 import { usersRouter } from "./routes/users";
+import { notificationsRouter } from "./routes/notifications";
 
 export const app = express();
 
@@ -27,7 +28,7 @@ const authRateLimit = rateLimit({
 });
 
 app.disable("x-powered-by");
-app.use(cors({ origin: env.WEB_ORIGIN, credentials: true }));
+app.use(cors({ origin: env.CLIENT_ORIGIN, credentials: true }));
 app.use(express.json({ limit: "10kb" }));
 app.use(cookieParser());
 app.get("/health", (_request, response) => {
@@ -40,4 +41,5 @@ app.use("/posts", postInteractionsRouter);
 app.use("/comments", commentsRouter);
 app.use("/", feedRouter);
 app.use("/users", usersRouter);
+app.use("/notifications", notificationsRouter);
 app.use(errorHandler);

@@ -32,6 +32,8 @@ import {
 import { useAuth } from "@/context/useAuth";
 import { cn } from "@/lib/utils";
 import { VideoPlaybackProvider } from "@/components/VideoPlaybackProvider";
+import { NotificationBell } from "@/components/NotificationBell";
+import { useNotificationSocket } from "@/hooks/useNotificationSocket";
 
 const navigation = [
   { to: "/", label: "Home", icon: House, end: true },
@@ -47,6 +49,11 @@ function NavigationLinks({ mobile = false }: { mobile?: boolean }) {
   return (
     <>
       {navigation.map(({ to, label, icon: Icon, ...item }) => {
+        if (label === "Notifications") {
+          return (
+            <NotificationBell bottomNav={mobile} key={to} mobile={mobile} />
+          );
+        }
         const destination =
           label === "Profile" && user
             ? `/u/${encodeURIComponent(user.username)}`
@@ -167,18 +174,7 @@ function MobileHeader() {
         <Logo className="text-xl" />
       </Link>
       <div className="flex items-center gap-1">
-        <NavLink
-          aria-label="Notifications"
-          className={({ isActive }) =>
-            cn(
-              "flex size-10 items-center justify-center rounded-full transition-colors hover:bg-muted",
-              isActive ? "text-primary" : "text-muted-foreground",
-            )
-          }
-          to="/notifications"
-        >
-          <Bell aria-hidden="true" className="size-5" />
-        </NavLink>
+        <NotificationBell mobile />
         <ThemeToggle />
       </div>
     </header>
@@ -229,6 +225,7 @@ function MobileBottomNavigation() {
 }
 
 function AppLayoutContent() {
+  useNotificationSocket();
   const { pathname } = useLocation();
   const prefersReducedMotion = useReducedMotion();
   const initial = prefersReducedMotion ? false : { opacity: 0, y: 8 };

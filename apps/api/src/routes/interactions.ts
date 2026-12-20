@@ -7,7 +7,11 @@ import { HttpError } from "../middleware/errorHandler";
 import { optionalAuth } from "../middleware/optionalAuth";
 import { requireAuth } from "../middleware/requireAuth";
 import { prisma } from "../lib/prisma";
-import { createNotification } from "../services/notifications";
+import {
+  createNotification,
+  publishCreatedNotification,
+  publishRemovedNotifications,
+} from "../services/notifications";
 
 const pageSchema = z.object({
   cursor: z.string().max(512).optional(),
@@ -100,28 +104,31 @@ postInteractionsRouter.post(
     if (!userId) throw new HttpError(401, "Authentication required.");
     const postId = getPostId(request);
 
-    const result = await prisma.$transaction(async (transaction) => {
-      const post = await transaction.post.findUnique({
-        where: { id: postId },
-        select: { id: true, authorId: true },
-      });
-      if (!post) throw new HttpError(404, "Post not found.");
+    const { result, notification } = await prisma.$transaction(
+      async (transaction) => {
+        const post = await transaction.post.findUnique({
+          where: { id: postId },
+          select: { id: true, authorId: true },
+        });
+        if (!post) throw new HttpError(404, "Post not found.");
 
-      await transaction.like.upsert({
-        where: { userId_postId: { userId, postId } },
-        create: { userId, postId },
-        update: {},
-      });
-      await createNotification(transaction, {
-        type: "LIKE",
-        actorId: userId,
-        userId: post.authorId,
-        postId,
-      });
-      const likesCount = await transaction.like.count({ where: { postId } });
-      return { liked: true, likesCount };
-    });
+        await transaction.like.upsert({
+          where: { userId_postId: { userId, postId } },
+          create: { userId, postId },
+          update: {},
+        });
+        const notification = await createNotification(transaction, {
+          type: "LIKE",
+          actorId: userId,
+          userId: post.authorId,
+          postId,
+        });
+        const likesCount = await transaction.like.count({ where: { postId } });
+        return { result: { liked: true, likesCount }, notification };
+      },
+    );
 
+    await publishCreatedNotification(notification);
     response.json(result);
   }),
 );
@@ -134,25 +141,27 @@ postInteractionsRouter.delete(
     if (!userId) throw new HttpError(401, "Authentication required.");
     const postId = getPostId(request);
 
-    const result = await prisma.$transaction(async (transaction) => {
-      const post = await transaction.post.findUnique({
-        where: { id: postId },
-        select: { id: true },
-      });
-      if (!post) throw new HttpError(404, "Post not found.");
+    const { result, removed } = await prisma.$transaction(
+      async (transaction) => {
+        const post = await transaction.post.findUnique({
+          where: { id: postId },
+          select: { id: true },
+        });
+        if (!post) throw new HttpError(404, "Post not found.");
 
-      await transaction.like.deleteMany({ where: { userId, postId } });
-      await transaction.notification.deleteMany({
-        where: {
-          type: "LIKE",
-          actorId: userId,
-          postId,
-        },
-      });
-      const likesCount = await transaction.like.count({ where: { postId } });
-      return { liked: false, likesCount };
-    });
+        await transaction.like.deleteMany({ where: { userId, postId } });
+        const where = { type: "LIKE" as const, actorId: userId, postId };
+        const removed = await transaction.notification.findMany({
+          where,
+          select: { id: true, userId: true },
+        });
+        await transaction.notification.deleteMany({ where });
+        const likesCount = await transaction.like.count({ where: { postId } });
+        return { result: { liked: false, likesCount }, removed };
+      },
+    );
 
+    await publishRemovedNotifications(removed);
     response.json(result);
   }),
 );
@@ -293,33 +302,36 @@ postInteractionsRouter.post(
     const postId = getPostId(request);
     const { text } = commentInputSchema.parse(request.body);
 
-    const comment = await prisma.$transaction(async (transaction) => {
-      const post = await transaction.post.findUnique({
-        where: { id: postId },
-        select: { id: true, authorId: true },
-      });
-      if (!post) throw new HttpError(404, "Post not found.");
+    const { comment, notification } = await prisma.$transaction(
+      async (transaction) => {
+        const post = await transaction.post.findUnique({
+          where: { id: postId },
+          select: { id: true, authorId: true },
+        });
+        if (!post) throw new HttpError(404, "Post not found.");
 
-      const created = await transaction.comment.create({
-        data: { postId, userId, text },
-        select: {
-          id: true,
-          text: true,
-          userId: true,
-          createdAt: true,
-          user: { select: { id: true, username: true, avatarUrl: true } },
-        },
-      });
-      await createNotification(transaction, {
-        type: "COMMENT",
-        actorId: userId,
-        userId: post.authorId,
-        postId,
-        commentId: created.id,
-      });
-      return created;
-    });
+        const created = await transaction.comment.create({
+          data: { postId, userId, text },
+          select: {
+            id: true,
+            text: true,
+            userId: true,
+            createdAt: true,
+            user: { select: { id: true, username: true, avatarUrl: true } },
+          },
+        });
+        const notification = await createNotification(transaction, {
+          type: "COMMENT",
+          actorId: userId,
+          userId: post.authorId,
+          postId,
+          commentId: created.id,
+        });
+        return { comment: created, notification };
+      },
+    );
 
+    await publishCreatedNotification(notification);
     response.status(201).json(mapComment(comment, userId));
   }),
 );
@@ -332,7 +344,7 @@ commentsRouter.delete(
     if (!userId) throw new HttpError(401, "Authentication required.");
     const commentId = getCommentId(request);
 
-    await prisma.$transaction(async (transaction) => {
+    const removed = await prisma.$transaction(async (transaction) => {
       const comment = await transaction.comment.findUnique({
         where: { id: commentId },
         select: {
@@ -346,12 +358,18 @@ commentsRouter.delete(
         throw new HttpError(403, "You cannot delete this comment.");
       }
 
+      const notifications = await transaction.notification.findMany({
+        where: { commentId: comment.id },
+        select: { id: true, userId: true },
+      });
       await transaction.notification.deleteMany({
         where: { commentId: comment.id },
       });
       await transaction.comment.delete({ where: { id: comment.id } });
+      return notifications;
     });
 
+    await publishRemovedNotifications(removed);
     response.status(204).send();
   }),
 );

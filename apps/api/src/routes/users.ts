@@ -15,7 +15,11 @@ import {
 } from "../schemas/users";
 import { updateAvatarSchema } from "../schemas/media";
 import { validateCloudinaryAsset } from "../lib/cloudinaryAssets";
-import { createNotification } from "../services/notifications";
+import {
+  createNotification,
+  publishCreatedNotification,
+  publishRemovedNotifications,
+} from "../services/notifications";
 
 const publicUserSelect = {
   id: true,
@@ -419,20 +423,28 @@ usersRouter.post(
       throw new HttpError(404, "User not found.");
     }
 
-    const followersCount = await prisma.$transaction(async (transaction) => {
-      await transaction.follow.upsert({
-        where: { followerId_followingId: { followerId, followingId } },
-        create: { followerId, followingId },
-        update: {},
-      });
-      await createNotification(transaction, {
-        type: "NEW_FOLLOWER",
-        actorId: followerId,
-        userId: followingId,
-      });
-      return transaction.follow.count({ where: { followingId } });
-    });
+    const { followersCount, notification } = await prisma.$transaction(
+      async (transaction) => {
+        await transaction.follow.upsert({
+          where: { followerId_followingId: { followerId, followingId } },
+          create: { followerId, followingId },
+          update: {},
+        });
+        const notification = await createNotification(transaction, {
+          type: "NEW_FOLLOWER",
+          actorId: followerId,
+          userId: followingId,
+        });
+        return {
+          followersCount: await transaction.follow.count({
+            where: { followingId },
+          }),
+          notification,
+        };
+      },
+    );
 
+    await publishCreatedNotification(notification);
     response.json({ isFollowing: true, followersCount });
   }),
 );
@@ -458,20 +470,31 @@ usersRouter.delete(
       throw new HttpError(404, "User not found.");
     }
 
-    const followersCount = await prisma.$transaction(async (transaction) => {
-      await transaction.follow.deleteMany({
-        where: { followerId, followingId },
-      });
-      await transaction.notification.deleteMany({
-        where: {
-          type: "NEW_FOLLOWER",
+    const { followersCount, removed } = await prisma.$transaction(
+      async (transaction) => {
+        await transaction.follow.deleteMany({
+          where: { followerId, followingId },
+        });
+        const where = {
+          type: "NEW_FOLLOWER" as const,
           actorId: followerId,
           userId: followingId,
-        },
-      });
-      return transaction.follow.count({ where: { followingId } });
-    });
+        };
+        const removed = await transaction.notification.findMany({
+          where,
+          select: { id: true, userId: true },
+        });
+        await transaction.notification.deleteMany({ where });
+        return {
+          followersCount: await transaction.follow.count({
+            where: { followingId },
+          }),
+          removed,
+        };
+      },
+    );
 
+    await publishRemovedNotifications(removed);
     response.json({ isFollowing: false, followersCount });
   }),
 );

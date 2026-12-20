@@ -7,6 +7,7 @@ import { AuthProvider } from "./context/AuthContext";
 import { ThemeProvider } from "./context/ThemeProvider";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { SocketProvider } from "@/components/SocketProvider";
 import "./index.css";
 
 const queryClient = new QueryClient({
@@ -25,11 +26,13 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
       <ThemeProvider>
         <AuthProvider>
           <QueryClientProvider client={queryClient}>
-            <BrowserRouter>
-              <TooltipProvider>
-                <App />
-              </TooltipProvider>
-            </BrowserRouter>
+            <SocketProvider>
+              <BrowserRouter>
+                <TooltipProvider>
+                  <App />
+                </TooltipProvider>
+              </BrowserRouter>
+            </SocketProvider>
           </QueryClientProvider>
         </AuthProvider>
       </ThemeProvider>

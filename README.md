@@ -24,3 +24,18 @@ Neon CLI setup stores branch credentials in the ignored root `.env.local`
 (`DATABASE_URL` for pooled queries and `DATABASE_URL_UNPOOLED` for Prisma
 migrations). Use `neon-env run -- npm run dev` to inject the linked branch
 environment into local commands.
+
+## Real-time notifications
+
+The API attaches Socket.IO to its existing HTTP server. Authenticated sockets
+join a private `user:<id>` room, so notifications are delivered to every tab or
+device for that account without broadcasting to other users. The browser
+reconnects automatically, then refetches the unread count and notification
+feed to recover anything missed while offline; REST endpoints remain the source
+of truth when sockets are unavailable.
+
+Set `CLIENT_ORIGIN` in `apps/api/.env` and `VITE_API_URL` in `apps/web/.env` to
+the exact production origins. Express and Socket.IO both require credentialed
+CORS for that origin. In production, auth cookies must be `Secure`; use
+`SameSite=None` when the web app and API are cross-site (otherwise a suitable
+same-site cookie setting can be used). Never use wildcard CORS with credentials.

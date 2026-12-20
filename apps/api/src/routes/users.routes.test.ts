@@ -21,7 +21,9 @@ const mocks = vi.hoisted(() => {
     count: vi.fn(),
   };
   const notification = {
-    upsert: vi.fn(),
+    findUnique: vi.fn(),
+    findMany: vi.fn(),
+    createMany: vi.fn(),
     deleteMany: vi.fn(),
   };
   return {
@@ -73,6 +75,9 @@ function sessionCookie(userId = "viewer-1"): string {
 describe("user profile and follow routes", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.notification.findMany.mockResolvedValue([]);
+    mocks.notification.createMany.mockResolvedValue({ count: 1 });
+    mocks.notification.findUnique.mockResolvedValue({ id: "notification-1" });
   });
 
   it("makes following idempotent and returns the current follower count", async () => {

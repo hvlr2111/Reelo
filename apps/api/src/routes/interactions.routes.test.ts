@@ -21,7 +21,12 @@ const mocks = vi.hoisted(() => {
       findUnique: vi.fn(),
       delete: vi.fn(),
     },
-    notification: { upsert: vi.fn(), deleteMany: vi.fn() },
+    notification: {
+      findUnique: vi.fn(),
+      findMany: vi.fn(),
+      createMany: vi.fn(),
+      deleteMany: vi.fn(),
+    },
     follow: { findMany: vi.fn() },
   };
 
@@ -33,6 +38,7 @@ const mocks = vi.hoisted(() => {
       like: { findMany: vi.fn() },
       comment: { findMany: vi.fn() },
       follow: { findMany: vi.fn() },
+      notification: { findUnique: vi.fn(), count: vi.fn() },
     },
   };
 });
@@ -77,9 +83,17 @@ describe("likes and comments routes", () => {
       createdAt,
       user: commentAuthor,
     });
+    mocks.tx.notification.findUnique.mockResolvedValue({
+      id: "notification-1",
+    });
+    mocks.tx.notification.findMany.mockResolvedValue([]);
+    mocks.tx.notification.createMany.mockResolvedValue({ count: 1 });
   });
 
   it("makes likes idempotent and returns the persisted count", async () => {
+    mocks.tx.notification.createMany
+      .mockResolvedValueOnce({ count: 1 })
+      .mockResolvedValueOnce({ count: 0 });
     const first = await request(app)
       .post("/posts/post-1/like")
       .set("Cookie", sessionCookie());
@@ -90,10 +104,17 @@ describe("likes and comments routes", () => {
     expect(first.status).toBe(200);
     expect(second.body).toEqual({ liked: true, likesCount: 1 });
     expect(mocks.tx.like.upsert).toHaveBeenCalledTimes(2);
-    expect(mocks.tx.notification.upsert).toHaveBeenCalledTimes(2);
-    expect(mocks.tx.notification.upsert).toHaveBeenLastCalledWith(
+    expect(mocks.tx.notification.createMany).toHaveBeenCalledTimes(2);
+    expect(mocks.tx.notification.createMany).toHaveBeenLastCalledWith(
       expect.objectContaining({
-        where: { id: "like_viewer-1_post-1" },
+        data: expect.objectContaining({
+          id: "like_viewer-1_post-1",
+          actorId: "viewer-1",
+          postId: "post-1",
+          type: "LIKE",
+          userId: "owner",
+        }),
+        skipDuplicates: true,
       }),
     );
   });
@@ -109,7 +130,7 @@ describe("likes and comments routes", () => {
       .set("Cookie", sessionCookie());
 
     expect(response.status).toBe(200);
-    expect(mocks.tx.notification.upsert).not.toHaveBeenCalled();
+    expect(mocks.tx.notification.createMany).not.toHaveBeenCalled();
   });
 
   it("makes unlike idempotent and removes the like notification", async () => {
@@ -178,9 +199,16 @@ describe("likes and comments routes", () => {
         data: { postId: "post-1", userId: "viewer-1", text: "A nice moment" },
       }),
     );
-    expect(mocks.tx.notification.upsert).toHaveBeenCalledWith(
+    expect(mocks.tx.notification.createMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { commentId: "comment-1" },
+        data: expect.objectContaining({
+          actorId: "viewer-1",
+          commentId: "comment-1",
+          postId: "post-1",
+          type: "COMMENT",
+          userId: "owner",
+        }),
+        skipDuplicates: true,
       }),
     );
   });
