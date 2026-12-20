@@ -22,3 +22,7 @@ export async function resetTestDatabase(
     `TRUNCATE TABLE ${quotedTables} RESTART IDENTITY CASCADE`,
   );
 }
+
+export async function disconnectTestDatabase(): Promise<void> {
+  await prisma.$disconnect();
+}
