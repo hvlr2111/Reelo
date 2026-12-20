@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { Search } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { SearchBar } from "@/components/SearchBar";
 import { Button } from "@/components/ui/button";
 
 export function SearchNavItem() {
-  const [open, setOpen] = useState(false);
+  const [openPath, setOpenPath] = useState<string | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const open = openPath === pathname;
 
   useEffect(() => {
     function onPointerDown(event: PointerEvent) {
@@ -15,7 +17,7 @@ export function SearchNavItem() {
         event.target instanceof Node &&
         !rootRef.current?.contains(event.target)
       ) {
-        setOpen(false);
+        setOpenPath(null);
       }
     }
     document.addEventListener("pointerdown", onPointerDown);
@@ -27,7 +29,7 @@ export function SearchNavItem() {
       <Button
         aria-expanded={open}
         className="w-full justify-start gap-3 rounded-xl px-3 py-3 text-sm text-muted-foreground"
-        onClick={() => setOpen((current) => !current)}
+        onClick={() => setOpenPath(open ? null : pathname)}
         variant="ghost"
       >
         <Search aria-hidden="true" className="size-5" />
@@ -38,7 +40,7 @@ export function SearchNavItem() {
           <SearchBar
             autoFocus
             onSubmit={(query) => {
-              setOpen(false);
+              setOpenPath(null);
               navigate(`/search?q=${encodeURIComponent(query)}`);
             }}
           />

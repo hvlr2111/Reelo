@@ -11,7 +11,6 @@ import { loginSchema, registerSchema } from "../schemas/auth";
 const publicUserSelect = {
   id: true,
   username: true,
-  email: true,
   avatarUrl: true,
   bio: true,
   createdAt: true,
@@ -19,13 +18,13 @@ const publicUserSelect = {
 
 const loginUserSelect = {
   ...publicUserSelect,
+  email: true,
   passwordHash: true,
 } satisfies Prisma.UserSelect;
 
 type PublicUser = {
   id: string;
   username: string;
-  email: string;
   avatarUrl: string | null;
   bio: string | null;
   createdAt: Date;
@@ -35,7 +34,6 @@ function toPublicUser(user: PublicUser) {
   return {
     id: user.id,
     username: user.username,
-    email: user.email,
     avatarUrl: user.avatarUrl,
     bio: user.bio,
     createdAt: user.createdAt,

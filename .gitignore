@@ -69,6 +69,7 @@ web_modules/
 .env
 .env.*
 !.env.example
+!.env.test.example
 
 # parcel-bundler cache (https://parceljs.org/)
 .cache
@@ -157,3 +158,5 @@ vite.config.ts.timestamp-*
 .nx/migrate-runs
 .neon
 /apps/api/prisma/seed-assets/.upload-cache.json
+playwright-report/
+test-results/

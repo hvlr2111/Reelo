@@ -213,10 +213,10 @@ export async function createPost(input: {
   duration?: number;
   caption: string;
 }): Promise<PostDetail> {
-  return requestJson("/posts", postDetailSchema, {
+  return requestJson("/posts", z.object({ post: postDetailSchema }), {
     method: "POST",
     body: JSON.stringify(input),
-  }).then((response) => response);
+  }).then((response) => response.post);
 }
 
 export function getPost(id: string): Promise<PostDetail> {

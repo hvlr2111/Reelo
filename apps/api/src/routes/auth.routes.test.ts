@@ -5,7 +5,7 @@ import { app } from "../app";
 
 const mockUserModel = vi.hoisted(() => {
   process.env.DATABASE_URL =
-    "postgresql://test:test@localhost:5432/reelo?schema=public";
+    "postgresql://test:test@localhost:5432/reelo_test?schema=public";
   process.env.JWT_SECRET = "test-secret-with-more-than-thirty-two-characters";
   process.env.WEB_ORIGIN = "http://localhost:5173";
   process.env.NODE_ENV = "test";
@@ -35,6 +35,18 @@ const storedUser = {
   createdAt: new Date("2026-01-01T00:00:00.000Z"),
 };
 
+function expectNoPrivateFields(value: unknown): void {
+  if (Array.isArray(value)) {
+    value.forEach(expectNoPrivateFields);
+    return;
+  }
+  if (typeof value !== "object" || value === null) return;
+  for (const [key, nestedValue] of Object.entries(value)) {
+    expect(key).not.toMatch(/^(email|passwordHash)$/i);
+    expectNoPrivateFields(nestedValue);
+  }
+}
+
 describe("auth routes", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -51,7 +63,7 @@ describe("auth routes", () => {
 
     expect(response.status).toBe(201);
     expect(response.body.user.username).toBe("reelo_user");
-    expect(response.body.user.passwordHash).toBeUndefined();
+    expectNoPrivateFields(response.body);
     expect(mockUserModel.create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
@@ -78,7 +90,7 @@ describe("auth routes", () => {
     });
 
     expect(success.status).toBe(200);
-    expect(success.body.user.passwordHash).toBeUndefined();
+    expectNoPrivateFields(success.body);
     expect(success.headers["set-cookie"]?.[0]).toContain("HttpOnly");
 
     const failure = await request(app).post("/auth/login").send({
@@ -112,5 +124,6 @@ describe("auth routes", () => {
 
     expect(response.status).toBe(200);
     expect(response.body.user.id).toBe(storedUser.id);
+    expectNoPrivateFields(response.body);
   });
 });

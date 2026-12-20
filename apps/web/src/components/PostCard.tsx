@@ -82,7 +82,7 @@ function Caption({
         {parts.map((part, index) =>
           /^#[a-zA-Z0-9_]+$/.test(part) ? (
             <Link
-              className="font-semibold text-primary hover:underline"
+              className="font-semibold text-accent-foreground hover:underline"
               key={index}
               to={`/tag/${encodeURIComponent(part.slice(1).toLowerCase())}`}
             >

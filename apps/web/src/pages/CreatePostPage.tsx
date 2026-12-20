@@ -253,6 +253,7 @@ export function CreatePostPage() {
         )}
 
         <input
+          aria-label="Choose a photo or video"
           accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime"
           className="hidden"
           onChange={(event) => void chooseFile(event.target.files?.[0])}

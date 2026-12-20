@@ -1,5 +1,7 @@
 # Reelo
 
+[![CI](https://github.com/OWNER/REPO/actions/workflows/ci.yml/badge.svg)](https://github.com/OWNER/REPO/actions/workflows/ci.yml)
+
 Full-stack short-form photo &amp; video social app: React, TypeScript, Node, Postgres, with real-time notifications and infinite-scroll feeds.
 
 ## Cloudinary media uploads
@@ -62,3 +64,30 @@ also deletes Cloudinary assets tagged `seed` in the configured account:
 npm run db:seed --workspace @reelo/api
 npm run db:seed:clean --workspace @reelo/api
 ```
+
+## Testing
+
+Tests never use the development or production database. Copy
+`apps/api/.env.test.example` to `apps/api/.env.test` and keep its database name
+containing `test`; the API test setup rejects other database names before it
+migrates or truncates anything. The example uses a local Postgres database on
+port 5433. Start it with `docker compose -f docker-compose.test.yml up -d`,
+then apply the Prisma migrations with
+`npm run db:migrate:deploy --workspace @reelo/api`.
+
+Run `npm test` for API and web unit/integration suites, `npm run test:api` or
+`npm run test:web` for one app, `npm run test:coverage` for v8 text/lcov
+coverage, `npm run test:e2e` for Playwright, and `npm run test:e2e:ui` for its
+interactive runner. `npm run typecheck`, `npm run lint`, and `npm run verify`
+run type checks, lint, and the complete local verification sequence.
+Database-backed API tests and E2E setup require `REELO_TEST_DATABASE=1`; use
+only the dedicated test database from `.env.test`. The API coverage floor is
+70% lines, and the web floor is 60%.
+
+The API suite covers route behavior with Prisma and Cloudinary mocked by
+default; test database mode deploys migrations and truncates app tables before
+each test. Web tests use React Testing Library, MSW, and Vitest. Playwright
+exercises browser workflows against a separately migrated test database, with
+Cloudinary uploads intercepted locally. GitHub Actions runs lint/typecheck,
+API and web coverage, Chromium E2E, and production builds. Replace `OWNER` and
+`REPO` in the CI badge URL above with the GitHub owner and repository name.

@@ -35,11 +35,7 @@ export function RelationshipDialog({
   return (
     <Dialog onOpenChange={setOpen} open={open}>
       <DialogTrigger asChild>
-        <Button
-          aria-label={`${count} ${title.toLowerCase()}`}
-          className="h-auto flex-col gap-0 px-3 py-1"
-          variant="ghost"
-        >
+        <Button className="h-auto flex-col gap-0 px-3 py-1" variant="ghost">
           <span className="text-base font-bold tabular-nums text-foreground">
             {count.toLocaleString()}
           </span>

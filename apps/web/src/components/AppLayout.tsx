@@ -122,7 +122,6 @@ function UserMenu() {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button
-          aria-label={`Open account menu for ${name}`}
           className="h-auto w-full justify-start rounded-xl px-2 py-2 text-left"
           variant="ghost"
         >
@@ -144,6 +143,7 @@ function UserMenu() {
             aria-hidden="true"
             className="size-4 text-muted-foreground"
           />
+          <span className="sr-only">Open account menu</span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">

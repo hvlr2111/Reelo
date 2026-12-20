@@ -18,6 +18,7 @@ function PostsGridSkeleton() {
       aria-label="Loading posts"
       aria-busy="true"
       className="grid grid-cols-3 gap-1.5 sm:gap-3"
+      role="status"
     >
       {Array.from({ length: 9 }, (_, index) => (
         <Skeleton

@@ -5,7 +5,7 @@ import { app } from "../app";
 
 const mocks = vi.hoisted(() => {
   process.env.DATABASE_URL =
-    "postgresql://test:test@localhost:5432/reelo?schema=public";
+    "postgresql://test:test@localhost:5432/reelo_test?schema=public";
   process.env.JWT_SECRET = "test-secret-with-more-than-thirty-two-characters";
   process.env.WEB_ORIGIN = "http://localhost:5173";
   process.env.NODE_ENV = "test";

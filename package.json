@@ -12,12 +12,21 @@
   "scripts": {
     "dev": "concurrently -k -n web,api \"npm run dev --workspace @reelo/web\" \"npm run dev --workspace @reelo/api\"",
     "build": "npm run build --workspaces --if-present",
-    "test": "npm run test --workspaces --if-present",
+    "test": "npm run test:api && npm run test:web",
+    "test:api": "npm run test --workspace @reelo/api",
+    "test:web": "npm run test --workspace @reelo/web",
+    "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui",
+    "test:coverage": "npm run test:coverage --workspace @reelo/api && npm run test:coverage --workspace @reelo/web",
     "lint": "eslint . --ext .ts,.tsx",
+    "typecheck": "npm run typecheck --workspace @reelo/api && npm run typecheck --workspace @reelo/web",
+    "verify": "npm run lint && npm run typecheck && npm test && npm run build",
     "format": "prettier --write \"apps/**/*.{ts,tsx,js,css,json,html}\" \"*.json\" \"*.mjs\"",
     "format:check": "prettier --check \"apps/**/*.{ts,tsx,js,css,json,html}\" \"*.json\" \"*.mjs\""
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
     "concurrently": "^9.1.0",
     "eslint": "^9.39.5",
     "eslint-plugin-react-hooks": "^7.1.1",

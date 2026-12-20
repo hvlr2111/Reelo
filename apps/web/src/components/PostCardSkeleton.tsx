@@ -3,7 +3,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 export function PostCardSkeleton() {
   return (
-    <Card aria-busy="true" aria-label="Loading post">
+    <Card aria-busy="true" aria-label="Loading post" role="status">
       <CardHeader className="flex-row items-center gap-3">
         <Skeleton className="size-10 rounded-full" />
         <div className="flex-1 space-y-2">

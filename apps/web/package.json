@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
-    "test": "tsx --test src/schemas/auth.test.ts src/lib/cloudinary.test.ts && vitest run src/lib/videoPlayback.test.tsx src/components/VideoPlayer.test.tsx src/components/LikeButton.test.tsx src/hooks/useDebouncedValue.test.tsx src/hooks/useRecentSearches.test.tsx src/components/SearchBar.test.tsx"
+    "test": "tsx --test src/schemas/auth.test.ts src/lib/cloudinary.test.ts && vitest run -c vite.config.ts",
+    "test:coverage": "tsx --test src/schemas/auth.test.ts src/lib/cloudinary.test.ts && vitest run -c vite.config.ts --coverage",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
     "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
@@ -31,10 +33,13 @@
   },
   "devDependencies": {
     "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.15",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
+    "@vitest/coverage-v8": "^4.1.12",
     "autoprefixer": "^10.4.20",
     "jsdom": "^31.3.0",
+    "msw": "^2.15.0",
     "postcss": "^8.4.49",
     "tailwindcss": "^3.4.16",
     "tailwindcss-animate": "^1.0.7",

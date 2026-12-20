@@ -4,7 +4,6 @@ import type { LoginFormValues, RegisterFormValues } from "../schemas/auth";
 const authUserSchema = z.object({
   id: z.string(),
   username: z.string(),
-  email: z.string().email(),
   avatarUrl: z.string().nullable(),
   bio: z.string().nullable(),
   createdAt: z.string().datetime(),

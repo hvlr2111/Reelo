@@ -24,7 +24,12 @@ type FeedQuery = ReturnType<typeof useFeed>;
 
 function FeedLoading() {
   return (
-    <div aria-label="Loading posts" aria-live="polite" className="space-y-5">
+    <div
+      aria-label="Loading posts"
+      aria-live="polite"
+      className="space-y-5"
+      role="status"
+    >
       {Array.from({ length: 3 }, (_, index) => (
         <PostCardSkeleton key={index} />
       ))}
