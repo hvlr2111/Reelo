@@ -43,8 +43,8 @@ if (process.env.REELO_TEST_DATABASE === "1") {
   const { resetTestDatabase } = await import("./testDatabase");
   beforeEach(async () => resetTestDatabase());
   afterAll(async () => {
-    const { prisma } = await import("../lib/prisma");
-    await prisma.$disconnect();
+    const { disconnectTestDatabase } = await import("./testDatabase");
+    await disconnectTestDatabase();
   });
 } else {
   beforeEach(() => undefined);
