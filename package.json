@@ -11,6 +11,7 @@
   ],
   "scripts": {
     "dev": "concurrently -k -n web,api \"npm run dev --workspace @reelo/web\" \"npm run dev --workspace @reelo/api\"",
+    "postinstall": "npm run db:generate --workspace @reelo/api",
     "build": "npm run build --workspaces --if-present",
     "test": "npm run test:api && npm run test:web",
     "test:api": "npm run test --workspace @reelo/api",

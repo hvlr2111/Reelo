@@ -161,7 +161,9 @@ test("searches for users and hashtags with keyboard navigation", async ({
   const userSearch = page.getByRole("combobox");
   await userSearch.fill(target.username);
   await expect(
-    page.getByRole("option", { name: new RegExp(target.username) }),
+    page.getByRole("option", {
+      name: new RegExp(`^${target.username}\\s@`),
+    }),
   ).toBeVisible();
   await userSearch.press("ArrowDown");
   await expect(userSearch).toHaveAttribute("aria-activedescendant", /^user-/);
