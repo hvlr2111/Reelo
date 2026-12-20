@@ -1,6 +1,6 @@
 # Reelo
 
-[![CI](https://github.com/OWNER/REPO/actions/workflows/ci.yml/badge.svg)](https://github.com/OWNER/REPO/actions/workflows/ci.yml)
+[![CI](https://github.com/hvlr2111/Reelo/actions/workflows/ci.yml/badge.svg)](https://github.com/hvlr2111/Reelo/actions/workflows/ci.yml)
 
 Full-stack short-form photo &amp; video social app: React, TypeScript, Node, Postgres, with real-time notifications and infinite-scroll feeds.
 
